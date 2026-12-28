@@ -1,0 +1,104 @@
+[
+  {
+    "break_off_pid": 1,
+    "num_frames": 0,
+    "_game_over": false,
+    "version": "0.2.0",
+    "_start_timestamp": 0,
+    "_end_timestamp": 0,
+    "_shot_timestamp": 0,
+    "cur_pid": 1,
+    "red": false,
+    "foul": false,
+    "respot_black": false,
+    "_frame_over": false,
+    "players": [
+      {
+        "frame_wins": 0,
+        "game_high_break": 0,
+        "game_balls": 0,
+        "_game_pot_timestamp": 0,
+        "points": 0,
+        "frame_high_break": 0,
+        "frame_balls": 0,
+        "_frame_time": 0,
+        "_frame_shots": 0,
+        "_cur_break": [],
+        "_last_break": [],
+        "pid": 0,
+        "name": "Player 1"
+      },
+      {
+        "frame_wins": 0,
+        "game_high_break": 0,
+        "game_balls": 0,
+        "_game_pot_timestamp": 0,
+        "points": 0,
+        "frame_high_break": 0,
+        "frame_balls": 0,
+        "_frame_time": 0,
+        "_frame_shots": 0,
+        "_cur_break": [],
+        "_last_break": [],
+        "pid": 1,
+        "name": "Player 2"
+      }
+    ],
+    "max_frames": 3,
+    "max_balls": 16,
+    "_num_balls": 16,
+    "timestamp": 1767225600000
+  },
+  {
+    "break_off_pid": 1,
+    "num_frames": 0,
+    "_game_over": false,
+    "version": "0.2.0",
+    "_start_timestamp": 1767225600000,
+    "_end_timestamp": 0,
+    "_shot_timestamp": 1767225600000,
+    "cur_pid": 1,
+    "red": true,
+    "foul": false,
+    "respot_black": false,
+    "_frame_over": false,
+    "players": [
+      {
+        "frame_wins": 0,
+        "game_high_break": 0,
+        "game_balls": 0,
+        "_game_pot_timestamp": 0,
+        "points": 0,
+        "frame_high_break": 0,
+        "frame_balls": 0,
+        "_frame_time": 0,
+        "_frame_shots": 0,
+        "_cur_break": [],
+        "_last_break": [],
+        "pid": 0,
+        "name": "Player 1"
+      },
+      {
+        "frame_wins": 0,
+        "game_high_break": 1,
+        "game_balls": 1,
+        "_game_pot_timestamp": 1767225600000,
+        "points": 1,
+        "frame_high_break": 1,
+        "frame_balls": 1,
+        "_frame_time": 0,
+        "_frame_shots": 1,
+        "_cur_break": [
+          1
+        ],
+        "_last_break": [],
+        "pid": 1,
+        "name": "Player 2"
+      }
+    ],
+    "max_frames": 3,
+    "max_balls": 16,
+    "_num_balls": 15,
+    "timestamp": 1767225600000
+  }
+]
