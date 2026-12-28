@@ -2,10 +2,24 @@
 // SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { Options } from './Options.svelte.ts';
 import { State, type SavedState } from './State.ts';
 import { new_options, setup_storage } from './test-utils.ts';
 
 beforeEach(setup_storage);
+
+it('shares fixed game options independently of the setup screen', () => {
+  const setup: Options = new_options();
+  setup.mode = 0;
+  setup.num_frames = 3;
+  const state: State = new State(setup);
+
+  setup.mode = 2;
+  setup.num_frames = 5;
+  expect(state.options).toEqual({ num_reds: 6, num_frames: 3 });
+  expect(Object.isFrozen(state.options)).toBe(true);
+  expect(state.deepcopy().options).toBe(state.options);
+});
 
 it('copies a break in progress without sharing player state', () => {
   const state: State = new State(new_options());
