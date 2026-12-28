@@ -43,6 +43,26 @@ it('checks player identity, scores and break entries in the selected snapshot', 
   expect(() => read_save(save)).toThrow();
 });
 
+it('rejects invalid fields in the current frame', () => {
+  const save: SavedGame = saved_game();
+  const current: SavedState = save.game.undo_stack[save.game.undo_index];
+  for (const change of [
+    { cur_pid: 2 }, { break_off_pid: -1 }, { foul: 1 }, { red: 'false' },
+    { _num_balls: -1 }, { _num_balls: 17 }, { timestamp: -1 },
+  ]) {
+    const game: unknown = { ...save.game, undo_stack: [{ ...current, ...change }], undo_index: 0 };
+    expect(() => read_save({ ...save, game })).toThrow();
+  }
+});
+
+it('accepts a manual ball count correction without a corresponding pot', () => {
+  const save: SavedGame = saved_game();
+  const current: SavedState = save.game.undo_stack[save.game.undo_index];
+  save.game.undo_stack.push({ ...current, _num_balls: current._num_balls - 1 });
+  save.game.undo_index++;
+  expect(read_save(save)).toMatchObject({ status: 'ready', save });
+});
+
 it('requires a current snapshot within the history', () => {
   const save: SavedGame = saved_game();
   for (const undo_index of [-1, 0.5, '1', save.game.undo_stack.length])
