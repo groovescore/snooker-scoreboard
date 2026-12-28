@@ -13,6 +13,14 @@ Svelte 5. Keep scoring and persistence local to the browser.
   redo and persistence semantics.
 - Keep browser storage access for saved games in `src/lib/SaveGame.svelte.ts`.
 
+See the [developer documentation](docs/developers.rst):
+
+- [Architecture](docs/architecture.rst) - adding actions and deciding where
+  settings belong.
+- [Game state](docs/game-state.rst) - scoring, frame boundaries and undo.
+- [Save format](docs/save-format.rst) - compatibility, migration and recovery.
+- [Testing](docs/testing.rst) - regression tests and released save fixtures.
+
 ## Code conventions
 
 - Follow the surrounding code. Use `snake_case` for functions and variables,
@@ -21,7 +29,7 @@ Svelte 5. Keep scoring and persistence local to the browser.
 - Prefer string literal unions for finite sets of states and `===` and `!==`
   for comparisons.
 - Treat parsed save data as `unknown` until validated. Preserve the ability
-  to load released saves.
+  to load released saves and protect recognizable newer formats.
 - Prefer the existing toolchain. Discuss new runtime dependencies first.
 - Keep files REUSE compliant. Include `SPDX-License-Identifier` and
   `SPDX-FileCopyrightText` headers. Omit years from project copyright
