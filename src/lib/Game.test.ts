@@ -145,6 +145,21 @@ it('restores a playable break and its history from autosave', () => {
   expect(resumed.state.current_player().cur_break).toBe(6);
 });
 
+it('shows zero elapsed time for a frame ended before the first shot', () => {
+  const { game, slot }: { game: Game, slot: number } = new_game();
+  game.edit_points(0, 1);
+  game.end_frame();
+
+  const loaded: Game = new Game();
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.is_frame_winner(0)).toBe(true);
+  expect(loaded.state.get_frame_time()).toBe('00:00');
+  loaded.undo();
+  expect(loaded.state.get_frame_time()).toBe('00:00');
+  loaded.redo();
+  expect(loaded.state.get_frame_time()).toBe('00:00');
+});
+
 it('finalizes the closing break when ending a frame manually', () => {
   const { game, slot }: { game: Game, slot: number } = new_game();
   game.pot_ball(1);
