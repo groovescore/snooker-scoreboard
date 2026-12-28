@@ -414,6 +414,8 @@ export class State {
 
     console.log('pot free ball: ' + value)
 
+    this._log_shot(value);
+
     if (value === 1)
       this._pot_red(true);
     else
