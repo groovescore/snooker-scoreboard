@@ -42,6 +42,11 @@ function integer(value: unknown, max: number = Number.MAX_SAFE_INTEGER): number 
   return value;
 }
 
+function flag(value: unknown): boolean {
+  check(typeof value === 'boolean');
+  return value;
+}
+
 function balls(value: unknown): number[] {
   check(Array.isArray(value) && value.every((n: unknown) =>
     typeof n === 'number' && Number.isInteger(n) &&
@@ -49,6 +54,7 @@ function balls(value: unknown): number[] {
   return value;
 }
 
+// Only pass known fields to the class constructors, including for legacy saves.
 function read_player(value: unknown, pid: number): SavedPlayer {
   const p: Record<string, unknown> = record(value);
   check(p.pid === pid && typeof p.name === 'string');
@@ -69,9 +75,25 @@ function read_player(value: unknown, pid: number): SavedPlayer {
   };
 }
 
-function read_state(state: SavedState): SavedState {
-  check(Array.isArray(state.players) && state.players.length === 2);
-  return { ...state, players: state.players.map(read_player) };
+function read_state(value: unknown, options: GameOptions): SavedState {
+  const s: Record<string, unknown> = record(value);
+  check(Array.isArray(s.players) && s.players.length === 2);
+  return {
+    break_off_pid: integer(s.break_off_pid, 1),
+    num_frames: integer(s.num_frames),
+    _game_over: flag(s._game_over),
+    timestamp: integer(s.timestamp),
+    _start_timestamp: integer(s._start_timestamp),
+    _end_timestamp: integer(s._end_timestamp),
+    _shot_timestamp: integer(s._shot_timestamp),
+    _num_balls: integer(s._num_balls, options.num_reds + 6),
+    cur_pid: integer(s.cur_pid, 1),
+    red: flag(s.red),
+    foul: flag(s.foul),
+    respot_black: flag(s.respot_black),
+    _frame_over: flag(s._frame_over),
+    players: s.players.map(read_player),
+  };
 }
 
 function read_options(value: unknown): GameOptions {
@@ -89,7 +111,7 @@ function read_game(value: unknown): SavedGameV1 {
   check(Array.isArray(data.undo_stack) && data.undo_stack.length > 0);
   return {
     options,
-    undo_stack: data.undo_stack.map(read_state),
+    undo_stack: data.undo_stack.map((s: unknown) => read_state(s, options)),
     undo_index: integer(data.undo_index, data.undo_stack.length - 1),
   };
 }
