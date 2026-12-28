@@ -52,9 +52,10 @@ Have a question, found a bug, or want to suggest a feature? Let us know on
 
 
 .. toctree::
-   :maxdepth: 1
+   :maxdepth: 2
    :hidden:
 
    Introduction <self>
    privacy
    license
+   developers
