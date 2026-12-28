@@ -25,8 +25,12 @@ player directly from a component bypasses undo and autosave.
 Where settings belong
 ---------------------
 
-* **Application preferences** such as fullscreen apply across games. Store
-  them separately from saves.
+* **Application preferences** such as fullscreen apply across games.
+  ``Settings.ts`` stores them in ``groovescore-settings`` with its own
+  ``schema_version`` (currently 1). Validate each preference independently,
+  preserve unknown fields on update and never overwrite a newer schema.
+  Only if the key is absent, read ``groovescore-fullscreen``. Write the new
+  format on the next settings change and leave the legacy key untouched.
 * **Game options** such as match length are fixed at game creation. Copy
   them from the mutable setup screen into ``GameOptions``. All snapshots of
   a game share that frozen object.

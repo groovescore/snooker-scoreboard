@@ -5,7 +5,8 @@
   import AppShell, { type ShellPage } from './lib/AppShell.svelte';
   import NewGame from './lib/NewGame.svelte';
   import SavedGames from './lib/SavedGames.svelte';
-  import Settings from './lib/Settings.svelte';
+  import SettingsPage from './lib/Settings.svelte';
+  import { Settings } from './lib/Settings.ts';
   import About from './lib/About.svelte';
   import Ball from './lib/Ball.svelte';
   import Break from './lib/Break.svelte';
@@ -27,7 +28,8 @@
   const recent_game: SaveGameId | undefined = savegame.recent_game(Date.now());
   const can_resume: boolean = $derived(game.active || recent_game !== undefined);
 
-  const fullscreen: Fullscreen = new Fullscreen(document.documentElement, saveprefix);
+  const settings: Settings = new Settings(saveprefix);
+  const fullscreen: Fullscreen = new Fullscreen(document.documentElement, settings);
 
   function ui_toggle_fullscreen() {
     fullscreen.toggle();
@@ -317,7 +319,7 @@
     {:else if ui_page === 'saves'}
       <SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
     {:else if ui_page === 'settings'}
-      <Settings {fullscreen} />
+      <SettingsPage {settings} />
     {:else if ui_page === 'about'}
       <About />
     {/if}

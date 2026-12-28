@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
+import type { Settings } from './Settings.ts';
+
 // Meh, augment types to avoid type errors
 declare global {
   interface Document {
@@ -18,12 +20,11 @@ declare global {
 
 export class Fullscreen {
   private _elem: Element;
-  private _savename: string;
-  private _unsaved: boolean | undefined;
+  private readonly settings: Settings;
 
-  constructor(elem: Element, saveprefix: string) {
+  constructor(elem: Element, settings: Settings) {
     this._elem = elem;
-    this._savename = `${saveprefix}-fullscreen`;
+    this.settings = settings;
   }
 
   private _enabled(): boolean {
@@ -55,30 +56,8 @@ export class Fullscreen {
     }
   }
 
-  get preference(): boolean | undefined {
-    if (this._unsaved !== undefined)
-      return this._unsaved;
-
-    try {
-      const json: string | null = localStorage.getItem(this._savename);
-      const enable: unknown = json === null ? undefined : JSON.parse(json);
-      return typeof enable === 'boolean' ? enable : undefined;
-    } catch {
-      return undefined;
-    }
-  }
-
-  set preference(enable: boolean) {
-    try {
-      localStorage.setItem(this._savename, JSON.stringify(enable));
-      this._unsaved = undefined;
-    } catch {
-      this._unsaved = enable;
-    }
-  }
-
   load(): void {
-    const enable: boolean | undefined = this.preference;
+    const enable: boolean | undefined = this.settings.fullscreen;
     if (enable !== undefined && enable !== this._enabled())
       void this._set(enable);
   }
@@ -87,6 +66,6 @@ export class Fullscreen {
     const enable: boolean = !this._enabled();
 
     void this._set(enable);
-    this.preference = enable;
+    this.settings.fullscreen = enable;
   }
 }
