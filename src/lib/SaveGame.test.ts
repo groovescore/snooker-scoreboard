@@ -55,6 +55,17 @@ it.each([
   expect(resumed.state.current_player().points).toBe(8);
 });
 
+it('lists the players from the selected snapshot, not the redo history', () => {
+  const save: SavedGame = read_legacy_game(JSON.parse(v020)).save;
+  save.game.undo_index = 0;
+  save.game.undo_stack[0].players[0].name = 'Alice';
+  save.game.undo_stack[0].players[1].name = 'Bob';
+  localStorage.setItem('groovescore-game-0', JSON.stringify(save));
+
+  const saves: SaveGame = new SaveGame('groovescore');
+  expect(saves.saved_games[0].player_names).toEqual(['Alice', 'Bob']);
+});
+
 it('updates the modification time on writes, not when loading a game', () => {
   localStorage.setItem('groovescore-save-0', v020);
   const saves: SaveGame = new SaveGame('groovescore');

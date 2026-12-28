@@ -302,9 +302,7 @@
     {#if ui_page === 'setup'}
       <NewGame {options} can_new_game={new_game_slot !== undefined} on_new_game={ui_new_game} />
     {:else if ui_page === 'saves'}
-      <div class='scoreboard'>
-	<SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
-      </div>
+      <SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
     {:else if ui_page === 'about'}
       <About />
     {:else}
@@ -543,12 +541,6 @@
     font-size: 2vw;
     text-align: center;
     text-transform: uppercase;
-  }
-
-  /* Keep the old save cards at their original viewport scale. */
-  div.scoreboard {
-    margin: 0 8px;
-    line-height: normal;
   }
 
   .placeholder {
