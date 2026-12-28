@@ -25,7 +25,7 @@
   const savegame: SaveGame = $state(new SaveGame(saveprefix));
 
   const game: Game = $state(new Game());
-  const recent_game: SaveGameId | undefined = savegame.recent_game(Date.now());
+  let recent_game: SaveGameId | undefined = $state.raw(savegame.recent_game(Date.now()));
   const can_resume: boolean = $derived(game.active || recent_game !== undefined);
 
   const fullscreen: Fullscreen = new Fullscreen(document.documentElement, settings);
@@ -81,6 +81,14 @@
     fullscreen.load();
 
     ui_page = 'play';
+  }
+
+  function ui_delete_game(save: SaveGameId): boolean {
+    if (!savegame.remove(save, game.active_key))
+      return false;
+    if (recent_game?.key === save.key)
+      recent_game = undefined;
+    return true;
   }
 
   function ui_new_game(): void {
@@ -314,7 +322,8 @@
     {#if ui_page === 'setup'}
       <NewGame {options} can_new_game={options.can_new_game()} on_new_game={ui_new_game} />
     {:else if ui_page === 'saves'}
-      <SavedGames saves={savegame.saved_games} unavailable={savegame.unavailable} on_load_game={ui_load_game} />
+      <SavedGames saves={savegame.saved_games} unavailable={savegame.unavailable} active_key={game.active_key}
+		  on_load_game={ui_load_game} on_delete_game={ui_delete_game} />
     {:else if ui_page === 'settings'}
       <SettingsPage {settings} {options} />
     {:else if ui_page === 'about'}

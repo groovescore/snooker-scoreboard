@@ -9,7 +9,7 @@ import { State } from './State.ts';
 export class Game {
   private undo_stack: State[] = $state([]);
   private undo_index: number = $state(-1);
-  private save_target: SaveTarget;
+  private save_target: SaveTarget = $state.raw();
   private created_at: number;
   save_failed: boolean = $state(false);
 
@@ -44,6 +44,10 @@ export class Game {
   // A finished match is still active: the operator can undo its last shot.
   get active(): boolean {
     return this.undo_stack.length > 0;
+  }
+
+  get active_key(): string | undefined {
+    return this.active && 'key' in this.save_target ? this.save_target.key : undefined;
   }
 
   get state(): State {
