@@ -29,3 +29,4 @@ builds and the ``latest.html`` redirect separately.
    architecture
    game-state
    save-format
+   testing
