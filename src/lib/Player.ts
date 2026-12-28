@@ -3,6 +3,22 @@
 
 import * as timeutil from './time-util.ts';
 
+export type SavedPlayer = {
+  pid: number;
+  name: string;
+  frame_wins: number;
+  game_high_break: number;
+  game_balls: number;
+  _game_pot_timestamp: number;
+  points: number;
+  frame_high_break: number;
+  frame_balls: number;
+  _frame_time: number;
+  _frame_shots: number;
+  _cur_break: number[];
+  _last_break: number[];
+};
+
 export class Player {
   // game
   readonly pid: number;
@@ -24,16 +40,47 @@ export class Player {
   _cur_break: number[] = [];
   _last_break: number[] = [];
 
-  private _copy(source: Object): void {
-    Object.assign(this, source);
-  }
-
-  constructor(pid: number, name: string, source: Object = null) {
+  constructor(pid: number, name: string) {
     this.pid = pid;
     this.name = name;
+  }
 
-    if (source)
-      this._copy(source);
+  static from_snapshot(source: SavedPlayer): Player {
+    const player: Player = new Player(source.pid, source.name);
+    player.frame_wins = source.frame_wins;
+    player.game_high_break = source.game_high_break;
+    player.game_balls = source.game_balls;
+    player._game_pot_timestamp = source._game_pot_timestamp;
+    player.points = source.points;
+    player.frame_high_break = source.frame_high_break;
+    player.frame_balls = source.frame_balls;
+    player._frame_time = source._frame_time;
+    player._frame_shots = source._frame_shots;
+    player._cur_break = [...source._cur_break];
+    player._last_break = [...source._last_break];
+    return player;
+  }
+
+  toJSON(): SavedPlayer {
+    return this.snapshot();
+  }
+
+  snapshot(): SavedPlayer {
+    return {
+      pid: this.pid,
+      name: this.name,
+      frame_wins: this.frame_wins,
+      game_high_break: this.game_high_break,
+      game_balls: this.game_balls,
+      _game_pot_timestamp: this._game_pot_timestamp,
+      points: this.points,
+      frame_high_break: this.frame_high_break,
+      frame_balls: this.frame_balls,
+      _frame_time: this._frame_time,
+      _frame_shots: this._frame_shots,
+      _cur_break: [...this._cur_break],
+      _last_break: [...this._last_break],
+    };
   }
 
   pot_points(points: number): void {
