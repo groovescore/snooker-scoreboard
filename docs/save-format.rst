@@ -16,12 +16,19 @@ be able to list and protect a newer save without interpreting ``game``.
 
 ``schema_version``
    Positive integer identifying the payload format. Increment it for
-   incompatible changes and retain readers for released formats.
+   incompatible changes between tagged releases and retain readers for
+   released formats. Intermediate development commits do not establish
+   compatibility requirements.
 ``app_version``
    Package version of the writer, for display only.
 ``created_at``
    Game creation time in milliseconds since the Unix epoch. Never replace it
    with the last save time or the start of a later frame.
+``modified_at``
+   Last successful write in milliseconds since the Unix epoch, including
+   corrections, undo and redo. Loading does not update it. Use ``created_at``
+   when the modification time is missing or invalid, including for legacy
+   saves. A clock adjustment can make it earlier than ``created_at``.
 
 Schema 1
 --------
