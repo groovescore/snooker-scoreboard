@@ -15,7 +15,7 @@ export type SaveHeader = {
 };
 
 // Game options apply to the entire history; application preferences stay outside it.
-// The stack starts with the initial state. Entries after undo_index are redo history.
+// Entries after undo_index are redo history. Recovery may trim either end.
 export type SavedGameV1 = {
   options: GameOptions;
   undo_stack: SavedState[];
@@ -27,9 +27,11 @@ export type SavedGame = SaveHeader & {
   game: SavedGameV1;
 };
 
+class InvalidSave extends Error {}
+
 function check(valid: boolean): asserts valid {
   if (!valid)
-    throw new Error('Invalid game save');
+    throw new InvalidSave('Invalid game save');
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -105,20 +107,44 @@ function read_options(value: unknown): GameOptions {
   return Object.freeze({ num_reds, num_frames });
 }
 
-function read_game(value: unknown): SavedGameV1 {
+type ReadySave = { status: 'ready', save: SavedGame, incomplete: boolean };
+export type ParsedSave = ReadySave | { status: 'newer', save: SaveHeader };
+
+function read_game(value: unknown, app_version: string, created_at?: number): ReadySave {
   const data: Record<string, unknown> = record(value);
   const options: GameOptions = read_options(data.options);
   check(Array.isArray(data.undo_stack) && data.undo_stack.length > 0);
-  return {
-    options,
-    undo_stack: data.undo_stack.map((s: unknown) => read_state(s, options)),
-    undo_index: integer(data.undo_index, data.undo_stack.length - 1),
-  };
-}
+  const snapshots: unknown[] = data.undo_stack;
+  const current: number = integer(data.undo_index, snapshots.length - 1);
 
-export type ParsedSave =
-  | { status: 'newer', save: SaveHeader }
-  | { status: 'ready', save: SavedGame };
+  // Never substitute another score for the selected snapshot. In either
+  // direction, stop at the first gap so undo and redo cannot skip actions.
+  const undo_stack: SavedState[] = [read_state(snapshots[current], options)];
+  function extend(step: -1 | 1): void {
+    for (let i: number = current + step; i >= 0 && i < snapshots.length; i += step) {
+      try {
+        undo_stack.push(read_state(snapshots[i], options));
+      } catch (error) {
+        if (error instanceof InvalidSave)
+          break;
+        throw error;
+      }
+    }
+  }
+
+  extend(-1);
+  undo_stack.reverse();
+  const undo_index: number = undo_stack.length - 1;
+  extend(1);
+
+  const save: SavedGame = {
+    schema_version,
+    app_version,
+    created_at: created_at ?? undo_stack[0].timestamp,
+    game: { options, undo_stack, undo_index },
+  };
+  return { status: 'ready', save, incomplete: undo_stack.length !== snapshots.length };
+}
 
 export function read_save(value: unknown): ParsedSave {
   if (typeof value !== 'object' || value === null)
@@ -135,21 +161,20 @@ export function read_save(value: unknown): ParsedSave {
 
   if (!('game' in value))
     throw new Error('Missing game payload');
-  return { status: 'ready', save: { schema_version, app_version, created_at, game: read_game(value.game) } };
+  return read_game(value.game, app_version, created_at);
 }
 
 // Legacy saves are bare snapshot arrays. They always resumed at the end.
-export function read_legacy_game(value: unknown): SavedGame {
+export function read_legacy_game(value: unknown): ReadySave {
   check(Array.isArray(value) && value.length > 0);
-  const first: Record<string, unknown> = record(value[0]);
-  return {
-    schema_version,
-    app_version: typeof first.version === 'string' ? first.version : '',
-    created_at: integer(first.timestamp),
-    game: read_game({
-      options: { num_reds: integer(first.max_balls) - 6, num_frames: first.max_frames },
-      undo_stack: value,
-      undo_index: value.length - 1,
-    }),
-  };
+  // The selected snapshot also contains the options if the first one is damaged.
+  const last: Record<string, unknown> = record(value[value.length - 1]);
+  const timestamp: unknown = value[0]?.timestamp;
+  const created_at: number | undefined = typeof timestamp === 'number' &&
+    Number.isSafeInteger(timestamp) && timestamp >= 0 ? timestamp : undefined;
+  return read_game({
+    options: { num_reds: integer(last.max_balls) - 6, num_frames: last.max_frames },
+    undo_stack: value,
+    undo_index: value.length - 1,
+  }, typeof last.version === 'string' ? last.version : '', created_at);
 }
