@@ -2,9 +2,14 @@
 // SPDX-FileCopyrightText: 2022 Jani Nikula <jani@nikula.org>
 
 import * as timeutil from './time-util.ts';
-import { Options } from './Options.svelte.ts';
+import type { Options } from './Options.svelte.ts';
 import { Player, type SavedPlayer } from './Player.ts';
 import { version } from '../../package.json';
+
+export type GameOptions = Readonly<{
+  num_reds: number;
+  num_frames: number; // zero for continuous play
+}>;
 
 export type SavedState = {
   max_frames: number;
@@ -28,12 +33,19 @@ export type SavedState = {
 
 export class State {
   // game
-  readonly max_frames: number;
-  private readonly max_balls: number;
+  readonly options: GameOptions;
   private break_off_pid: number = 0;
   num_frames: number = 0;
   private _game_over: boolean = false;
   version: string = version;
+
+  get max_frames(): number {
+    return this.options.num_frames;
+  }
+
+  private get max_balls(): number {
+    return this.options.num_reds + 6;
+  }
 
   // frame
   timestamp: number;
@@ -50,11 +62,10 @@ export class State {
 
   private players: Player[] = [];
 
-  constructor(options: Options | { snapshot: SavedState }) {
-    if ('snapshot' in options) {
-      const source: SavedState = options.snapshot;
-      this.max_frames = source.max_frames;
-      this.max_balls = source.max_balls;
+  constructor(setup: Options | { options: GameOptions, snapshot: SavedState }) {
+    if ('snapshot' in setup) {
+      this.options = setup.options;
+      const source: SavedState = setup.snapshot;
       this.break_off_pid = source.break_off_pid;
       this.num_frames = source.num_frames;
       this._game_over = source._game_over;
@@ -71,19 +82,21 @@ export class State {
       this._frame_over = source._frame_over;
       this.players = source.players.map(Player.from_snapshot);
     } else {
-      this.max_frames = options.num_frames > 0 ? options.num_frames : 0;
-      this.max_balls = options.num_reds + 6;
+      this.options = Object.freeze({
+        num_frames: Math.max(0, setup.num_frames),
+        num_reds: setup.num_reds,
+      });
       this._num_balls = this.max_balls;
 
-      if (options.randomize)
+      if (setup.randomize)
 	this.break_off_pid = Math.random() < 0.5 ? 0 : 1;
       else
-	this.break_off_pid = options.first_to_break;
+	this.break_off_pid = setup.first_to_break;
 
       this.cur_pid = this.break_off_pid;
 
       for (let pid of [0,1]) {
-	let p: Player = new Player(pid, options.names[pid].name);
+	let p: Player = new Player(pid, setup.names[pid].name);
 
 	this.players.push(p)
       }
@@ -93,8 +106,8 @@ export class State {
     }
   }
 
-  static from_snapshot(snapshot: SavedState): State {
-    return new State({ snapshot });
+  static from_snapshot(options: GameOptions, snapshot: SavedState): State {
+    return new State({ options, snapshot });
   }
 
   toJSON(): SavedState {
@@ -124,7 +137,7 @@ export class State {
   }
 
   deepcopy(): State {
-    return State.from_snapshot(this.snapshot());
+    return State.from_snapshot(this.options, this.snapshot());
   }
 
   private _get_player_by_pid(pid: number, other: boolean = false): Player {
