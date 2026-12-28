@@ -13,7 +13,7 @@ function format_date(timestamp: number): string {
 
   d.setTime(timestamp);
 
-  return `${d.getFullYear()}-${pad(d.getMonth())}-${pad(d.getDate())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 function format_time(timestamp: number): string {
