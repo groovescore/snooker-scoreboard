@@ -2,6 +2,7 @@
 <!-- SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
   import { tick } from 'svelte';
+  import DropdownArrow from './DropdownArrow.svelte';
 
   interface Props {
     label: string;
@@ -95,9 +96,7 @@
       <button type='button' class='toggle' aria-label={`Remembered names for ${label}`}
 	      aria-haspopup='listbox' aria-expanded={open} aria-controls={open ? `${id}-list` : undefined}
 	      onclick={() => open ? close() : mode = 'browse'} onkeydown={key_down}>
-	<svg viewBox='0 0 24 24' stroke='currentColor' stroke-width='2' fill='none' aria-hidden='true'>
-	  <path d='M5 9l7 7 7-7' />
-	</svg>
+	<DropdownArrow expanded={open} />
       </button>
     {/if}
   </div>
@@ -178,19 +177,14 @@
 
   .toggle {
     flex: none;
-    width: 52px;
-    justify-content: center;
-    border-left: 1px solid var(--line);
+    width: auto;
+    padding: 0;
+    align-items: stretch;
     border-radius: 0 10px 10px 0;
-    background: #eff6f2;
   }
 
   svg {
     width: 1.3em;
-  }
-
-  .toggle[aria-expanded=true] svg {
-    transform: rotate(180deg);
   }
 
   .popup {

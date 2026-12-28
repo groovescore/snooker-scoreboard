@@ -3,6 +3,7 @@
 <script lang='ts'>
   import type { Options } from './Options.svelte.ts';
   import PlayerNameInput from './PlayerNameInput.svelte';
+  import DropdownArrow from './DropdownArrow.svelte';
 
   interface Props {
     options: Options;
@@ -42,12 +43,15 @@
     </fieldset>
     <label>
       Match length
-      <select bind:value={options.num_frames}>
-	<option value={-1}>Continuous play</option>
-	{#each match_lengths as frames (frames)}
-	  <option value={frames}>{frames === 1 ? 'One frame' : `Best of ${frames}`}</option>
-	{/each}
-      </select>
+      <span class='dropdown'>
+	<select bind:value={options.num_frames}>
+	  <option value={-1}>Continuous play</option>
+	  {#each match_lengths as frames (frames)}
+	    <option value={frames}>{frames === 1 ? 'One frame' : `Best of ${frames}`}</option>
+	  {/each}
+	</select>
+	<DropdownArrow />
+      </span>
     </label>
   </div>
 
@@ -98,17 +102,30 @@
     font-weight: 600;
   }
 
-  select {
-    box-sizing: border-box;
-    display: block;
-    width: 100%;
-    min-height: 52px;
-    padding: 10px 14px;
+  .dropdown {
+    display: grid;
+    justify-items: end;
     margin-top: 6px;
-    color: inherit;
-    background: white;
     border: 1px solid #91a7a1;
     border-radius: 10px;
+  }
+
+  .dropdown > :global(*) {
+    grid-area: 1 / 1;
+  }
+
+  select {
+    appearance: none;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 50px;
+    padding: 10px 58px 10px 14px;
+    color: inherit;
+    background: white;
+    border: 0;
+    border-radius: inherit;
+    cursor: pointer;
     font: inherit;
     font-weight: normal;
   }
