@@ -21,6 +21,24 @@ function new_game() {
   return { game, slot };
 }
 
+it('keeps the autosave readable when the clock moves backwards between shots', () => {
+  const { game, slot }: { game: Game, slot: number } = new_game();
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(2000);
+    game.pot_ball(1);
+    vi.setSystemTime(1000);
+    game.pot_ball(7);
+  } finally {
+    vi.useRealTimers();
+  }
+
+  const loaded: Game = new Game();
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.current_player().points).toBe(8);
+  expect(loaded.state.current_player().snapshot()._frame_time).toBe(0);
+});
+
 it('preserves the selected snapshot and redo history across reloads', () => {
   const { game, slot }: { game: Game, slot: number } = new_game();
   game.pot_ball(1);
