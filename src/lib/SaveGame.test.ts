@@ -6,7 +6,7 @@ import v010 from '../../tests/fixtures/legacy-v0.1.0.json?raw';
 import v020 from '../../tests/fixtures/legacy-v0.2.0.json?raw';
 import { Game } from './Game.svelte.ts';
 import { SaveGame } from './SaveGame.svelte.ts';
-import { schema_version, type SaveHeader } from './save-format.ts';
+import { schema_version, type SaveHeader, type SavedGame } from './save-format.ts';
 import type { GameOptions } from './State.ts';
 import { setup_storage } from './test-utils.ts';
 
@@ -52,6 +52,20 @@ it.each([
   const resumed: Game = new Game();
   expect(resumed.load(0)).toBe(true);
   expect(resumed.state.current_player().points).toBe(8);
+});
+
+it('preserves the game creation time when history starts in a later frame', () => {
+  const saves: SaveGame = new SaveGame('groovescore');
+  const save: SavedGame = {
+    schema_version, app_version: '0.2.0', created_at: 1000,
+    game: { options: { num_reds: 10, num_frames: 3 }, undo_stack: JSON.parse(v020), undo_index: 1 },
+  };
+  localStorage.setItem('groovescore-game-0', JSON.stringify(save));
+  const game: Game = new Game();
+  expect(game.load(0)).toBe(true);
+  game.pot_ball(7);
+  saves.reload();
+  expect(saves.saved_games[0].timestamp).toBe(1000);
 });
 
 function newer_save(slot: number): void {
