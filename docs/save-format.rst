@@ -61,6 +61,7 @@ snapshot in each direction and mark the save **Incomplete history**. For
 example, ``A X C D* E X G`` retains ``C D* E`` where ``*`` marks the cursor
 and ``X`` marks corruption. Loading alone never rewrites the save.
 
-New games use an empty slot first, then a corrupt slot, then the oldest
-supported game. Never overwrite newer formats or inaccessible slots. If no
-slot qualifies, disable **New game**.
+List saves by ``modified_at``, most recent first. New games use an empty
+slot first, then a corrupt slot, then the least recently modified supported
+game. Never overwrite newer formats or inaccessible slots. If no slot
+qualifies, disable **New game**.

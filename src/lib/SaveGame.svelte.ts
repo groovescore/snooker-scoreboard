@@ -10,7 +10,7 @@ type SaveResult = ParsedSave | { status: 'empty' | 'corrupt' | 'unavailable' };
 export type SaveGameId = {
   slot: number;
   status: SaveResult['status'];
-  timestamp: number; // creation time used for display and slot replacement
+  timestamp: number; // creation time used for display
   modified_at: number;
   app_version?: string;
   incomplete?: boolean;
@@ -62,7 +62,7 @@ export class SaveGame {
       if (result.status === 'ready')
         return { slot, status: result.status, timestamp: created_at, modified_at, incomplete: result.incomplete };
       return { slot, status: result.status, timestamp: created_at, modified_at, app_version: result.save.app_version };
-    }).sort((a: SaveGameId, b: SaveGameId) => b.timestamp - a.timestamp);
+    }).sort((a: SaveGameId, b: SaveGameId) => b.modified_at - a.modified_at);
   }
 
   new_game_slot(): number | undefined {
