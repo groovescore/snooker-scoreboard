@@ -280,7 +280,7 @@ export class State {
     let shot_duration: number;
 
     if (this._has_frame_started()) {
-      shot_duration = now - this._shot_timestamp;
+      shot_duration = Math.max(0, now - this._shot_timestamp);
     } else {
       // First shot, start the frame timer, use zero shot duration
       this._start_timestamp = now
