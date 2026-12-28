@@ -24,10 +24,77 @@ it('skips name storage while remembering is off and restores previous names when
   options.reload();
   expect(options.names).toEqual(defaults);
   expect(read).not.toHaveBeenCalledWith('test-names');
+  expect(read).not.toHaveBeenCalledWith('test-players');
+  expect(localStorage.getItem('test-players')).toBeNull();
 
   settings.remember_names = true;
   options.reload();
   expect(options.names).toEqual(saved);
+});
+
+it('migrates both legacy names on the next save even if neither player returns', () => {
+  const legacy: string = JSON.stringify([{ id: 0, name: 'Bob' }, { id: 1, name: 'Alice' }]);
+  localStorage.setItem('test-names', legacy);
+  const options: Options = new_options();
+  expect(options.names[0].name).toBe('Bob');
+  expect(localStorage.getItem('test-players')).toBeNull();
+
+  options.names[0].name = 'Dave';
+  options.names[1].name = 'Charlie';
+  options.save();
+  expect(JSON.parse(localStorage.getItem('test-players'))).toEqual({
+    schema_version: 1, recent: ['Dave', 'Charlie'], players: ['Alice', 'Bob', 'Charlie', 'Dave'],
+  });
+  expect(localStorage.getItem('test-names')).toBeNull();
+  expect(new_options().names).toEqual(options.names);
+});
+
+it('keeps the legacy names if writing the migrated history fails', () => {
+  const legacy: string = JSON.stringify([{ id: 0, name: 'Bob' }, { id: 1, name: 'Alice' }]);
+  localStorage.setItem('test-names', legacy);
+  const options: Options = new_options();
+  vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => { throw new Error('Storage full'); });
+  options.save();
+  expect(localStorage.getItem('test-names')).toBe(legacy);
+  expect(localStorage.getItem('test-players')).toBeNull();
+});
+
+it('keeps earlier players and uses the latest spelling of each name', () => {
+  const options: Options = new_options();
+  options.names[0].name = 'ALICE';
+  options.names[1].name = 'Bob';
+  options.save();
+  options.names[0].name = 'Charlie';
+  options.names[1].name = 'Alice';
+  options.save();
+  expect(JSON.parse(localStorage.getItem('test-players'))).toEqual({
+    schema_version: 1, recent: ['Charlie', 'Alice'], players: ['Alice', 'Bob', 'Charlie'],
+  });
+});
+
+it('never falls back to legacy names or overwrites newer player data', () => {
+  const options: Options = new_options();
+  const newer: string = JSON.stringify({ schema_version: 2, recent: ['Alice', 'Bob'] });
+  localStorage.setItem('test-names', JSON.stringify([{ id: 0, name: 'Alice' }, { id: 1, name: 'Bob' }]));
+  localStorage.setItem('test-players', newer);
+  options.save();
+  expect(localStorage.getItem('test-players')).toBe(newer);
+  options.reload();
+  expect(options.names).toEqual(defaults);
+});
+
+it('keeps player history and unknown fields when recent names are malformed', () => {
+  localStorage.setItem('test-players', JSON.stringify({
+    schema_version: 1, recent: [null, 'Bob'], players: ['Alice'], extra: 42,
+  }));
+  const options: Options = new_options();
+  expect(options.names).toEqual(defaults);
+  options.names[0].name = 'Bob';
+  options.names[1].name = 'Charlie';
+  options.save();
+  expect(JSON.parse(localStorage.getItem('test-players'))).toMatchObject({
+    players: ['Alice', 'Bob', 'Charlie'], extra: 42,
+  });
 });
 
 it('uses default names when storage access is denied', () => {

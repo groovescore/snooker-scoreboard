@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2024 Jani Nikula <jani@nikula.org>
 
+import { PlayerNames } from './PlayerNames.ts';
 import type { Settings } from './Settings.ts';
 
 export type SavedName = {
@@ -13,7 +14,7 @@ const modes: number[] = [6, 10, 15];
 
 export class Options {
   names: SavedName[] = $state([]);
-  private _savename: string;
+  private readonly player_names: PlayerNames;
   private _num_players: number;
   private readonly settings: Settings;
 
@@ -28,7 +29,7 @@ export class Options {
 
   constructor(saveprefix: string, num_players: number, settings: Settings) {
     this.settings = settings;
-    this._savename = `${saveprefix}-names`;
+    this.player_names = new PlayerNames(saveprefix, num_players);
     this._num_players = num_players;
 
     if (num_players == 2)
@@ -41,54 +42,15 @@ export class Options {
   }
 
   reload(): void {
-    let names: SavedName[] | null = this.settings.remember_names ? this._load() : null;
-
-    if (names) {
-      this.names = names;
-    } else {
-      names = [];
-      for (let i = 0; i < this._num_players; i++)
-	names.push({ id: i, name: `Player ${i + 1}`});
-
-      this.names = names;
-    }
-  }
-
-  // load names from local storage
-  private _load(): SavedName[] | null {
-    try {
-      const json: string | null = localStorage.getItem(this._savename);
-      if (!json)
-        return null;
-
-      const data: unknown = JSON.parse(json);
-      if (!Array.isArray(data) || data.length !== this._num_players)
-        return null;
-
-      const names: SavedName[] = [];
-      for (let id: number = 0; id < data.length; id++) {
-        const entry: unknown = data[id];
-        if (typeof entry !== 'object' || entry === null ||
-            !('id' in entry) || entry.id !== id ||
-            !('name' in entry) || typeof entry.name !== 'string')
-          return null;
-        names.push({ id, name: entry.name });
-      }
-      return names;
-    } catch {
-      return null;
-    }
+    const recent: string[] | undefined = this.settings.remember_names ? this.player_names.load()?.recent : undefined;
+    this.names = Array.from({ length: this._num_players }, (_, id: number) => ({
+      id, name: recent?.[id] ?? `Player ${id + 1}`,
+    }));
   }
 
   save(): void {
-    if (!this.settings.remember_names)
-      return;
-
-    try {
-      localStorage.setItem(this._savename, JSON.stringify(this.names));
-    } catch {
-      // Remembering names is optional and must not prevent play.
-    }
+    if (this.settings.remember_names)
+      this.player_names.remember(this.names.map((player: SavedName) => player.name));
   }
 
   get randomize(): boolean {

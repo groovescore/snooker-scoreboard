@@ -31,6 +31,14 @@ Where settings belong
   preserve unknown fields on update and never overwrite a newer schema.
   Only if the key is absent, read ``groovescore-fullscreen``. Write the new
   format on the next settings change and leave the legacy key untouched.
+* **Remembered player names** are independent of saved games. When
+  remembering is enabled, ``PlayerNames.ts`` reads ``groovescore-players``
+  (schema 1). ``recent`` holds the last setup names in player order and
+  ``players`` holds the alphabetical history, ignoring case for duplicates
+  and keeping the latest spelling. Only when the key is absent, use
+  ``groovescore-names`` for both lists. Starting a new game updates the
+  history and removes the legacy key only after successfully writing the
+  migrated names. Loading a game does not update player history.
 * **Game options** such as match length are fixed at game creation. Copy
   them from the mutable setup screen into ``GameOptions``. All snapshots of
   a game share that frozen object.
