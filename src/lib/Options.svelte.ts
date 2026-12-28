@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2024 Jani Nikula <jani@nikula.org>
 
+import type { Settings } from './Settings.ts';
+
 export type SavedName = {
   id: number;
   name: string;
@@ -13,6 +15,7 @@ export class Options {
   names: SavedName[] = $state([]);
   private _savename: string;
   private _num_players: number;
+  private readonly settings: Settings;
 
   readonly red_counts: readonly number[] = modes;
   mode: number = $state(modes.length - 1);
@@ -23,7 +26,8 @@ export class Options {
   readonly RANDOM_FIRST_TO_BREAK: number;
   first_to_break: number = $state(0);
 
-  constructor(saveprefix: string, num_players: number) {
+  constructor(saveprefix: string, num_players: number, settings: Settings) {
+    this.settings = settings;
     this._savename = `${saveprefix}-names`;
     this._num_players = num_players;
 
@@ -37,7 +41,7 @@ export class Options {
   }
 
   reload(): void {
-    let names: SavedName[] | null = this._load();
+    let names: SavedName[] | null = this.settings.remember_names ? this._load() : null;
 
     if (names) {
       this.names = names;
@@ -77,6 +81,9 @@ export class Options {
   }
 
   save(): void {
+    if (!this.settings.remember_names)
+      return;
+
     try {
       localStorage.setItem(this._savename, JSON.stringify(this.names));
     } catch {

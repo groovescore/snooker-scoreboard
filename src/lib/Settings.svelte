@@ -5,9 +5,15 @@
 
   interface Props {
     settings: Settings;
+    on_remember_names_change: () => void;
   }
 
-  let { settings }: Props = $props();
+  let { settings, on_remember_names_change }: Props = $props();
+
+  function remember_names(enable: boolean): void {
+    settings.remember_names = enable;
+    on_remember_names_change();
+  }
 </script>
 
 <section>
@@ -19,7 +25,26 @@
   </label>
 </section>
 
+<section>
+  <h2>Players</h2>
+  <label>
+    Remember player names
+    <input type='checkbox' checked={settings.remember_names}
+	   onchange={(event) => remember_names(event.currentTarget.checked)} />
+  </label>
+  <p>Turning this off keeps previously remembered names. Saved games always include player names.</p>
+</section>
+
 <style>
+  section + section {
+    margin-top: 16px;
+  }
+
+  p {
+    margin: 0;
+    color: #516d66;
+  }
+
   section {
     box-sizing: border-box;
     width: var(--content-width);

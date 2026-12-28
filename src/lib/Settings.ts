@@ -14,7 +14,7 @@ function parse(json: string | null): unknown {
 export class Settings {
   private readonly key: string;
   private readonly legacy_fullscreen: string;
-  private unsaved: { fullscreen?: boolean } = {};
+  private unsaved: { fullscreen?: boolean, remember_names?: boolean } = {};
 
   constructor(saveprefix: string) {
     this.key = `${saveprefix}-settings`;
@@ -55,6 +55,16 @@ export class Settings {
     } catch {
       // Keep using the requested settings for this session.
     }
+  }
+
+  get remember_names(): boolean {
+    const value: unknown = this.unsaved.remember_names ?? this.read()?.remember_names;
+    return typeof value === 'boolean' ? value : true;
+  }
+
+  set remember_names(enable: boolean) {
+    this.unsaved.remember_names = enable;
+    this.save();
   }
 
   get fullscreen(): boolean | undefined {

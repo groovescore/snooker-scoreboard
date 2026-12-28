@@ -19,6 +19,17 @@ it.each([true, false])('reads legacy fullscreen %s without writing until a chang
   expect(new Settings('test').fullscreen).toBe(!enable);
 });
 
+it('remembers names by default and validates the setting independently of fullscreen', () => {
+  const settings: Settings = new Settings('test');
+  expect(settings.remember_names).toBe(true);
+  localStorage.setItem('test-settings', JSON.stringify({ schema_version: 1, fullscreen: true, remember_names: 'false' }));
+  expect(settings.remember_names).toBe(true);
+  settings.remember_names = false;
+  expect(settings.fullscreen).toBe(true);
+  settings.fullscreen = false;
+  expect(new Settings('test').remember_names).toBe(false);
+});
+
 it('ignores a malformed field and preserves other fields on update', () => {
   localStorage.setItem('test-settings', JSON.stringify({ schema_version: 1, fullscreen: 'false', other: { value: 42 } }));
   const settings: Settings = new Settings('test');
