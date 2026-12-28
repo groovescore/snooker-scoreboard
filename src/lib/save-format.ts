@@ -12,6 +12,7 @@ export type SaveHeader = {
   schema_version: number;
   app_version: string; // identifies the writer, not the format
   created_at: number; // game start, in milliseconds since the Unix epoch
+  modified_at: number; // last save, independent of the selected snapshot
 };
 
 // Game options apply to the entire history; application preferences stay outside it.
@@ -110,7 +111,7 @@ function read_options(value: unknown): GameOptions {
 type ReadySave = { status: 'ready', save: SavedGame, incomplete: boolean };
 export type ParsedSave = ReadySave | { status: 'newer', save: SaveHeader };
 
-function read_game(value: unknown, app_version: string, created_at?: number): ReadySave {
+function read_game(value: unknown, app_version: string, created_at?: number, modified_at?: number): ReadySave {
   const data: Record<string, unknown> = record(value);
   const options: GameOptions = read_options(data.options);
   check(Array.isArray(data.undo_stack) && data.undo_stack.length > 0);
@@ -137,10 +138,12 @@ function read_game(value: unknown, app_version: string, created_at?: number): Re
   const undo_index: number = undo_stack.length - 1;
   extend(1);
 
+  const start: number = created_at ?? undo_stack[0].timestamp;
   const save: SavedGame = {
     schema_version,
     app_version,
-    created_at: created_at ?? undo_stack[0].timestamp,
+    created_at: start,
+    modified_at: modified_at ?? start,
     game: { options, undo_stack, undo_index },
   };
   return { status: 'ready', save, incomplete: undo_stack.length !== snapshots.length };
@@ -156,12 +159,15 @@ export function read_save(value: unknown): ParsedSave {
     throw new Error('Invalid save header');
 
   const { app_version, created_at }: Partial<SaveHeader> = data;
+  // Missing or damaged recency metadata must not make a slot replaceable.
+  const modified_at: number = Number.isSafeInteger(data.modified_at) && data.modified_at >= 0
+    ? data.modified_at : created_at;
   if (data.schema_version > schema_version)
-    return { status: 'newer', save: { schema_version: data.schema_version, app_version, created_at } };
+    return { status: 'newer', save: { schema_version: data.schema_version, app_version, created_at, modified_at } };
 
   if (!('game' in value))
     throw new Error('Missing game payload');
-  return read_game(value.game, app_version, created_at);
+  return read_game(value.game, app_version, created_at, modified_at);
 }
 
 // Legacy saves are bare snapshot arrays. They always resumed at the end.

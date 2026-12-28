@@ -29,6 +29,7 @@ it.each([
   const saves: SaveGame = new SaveGame('groovescore');
   expect(saves.saved_games[0].slot).toBe(0);
   expect(saves.saved_games[0].timestamp).toBeGreaterThan(0);
+  expect(saves.saved_games[0].modified_at).toBe(saves.saved_games[0].timestamp);
 
   const game: Game = new Game();
   expect(game.load(0)).toBe(true);
@@ -54,10 +55,40 @@ it.each([
   expect(resumed.state.current_player().points).toBe(8);
 });
 
+it('updates the modification time on writes, not when loading a game', () => {
+  localStorage.setItem('groovescore-save-0', v020);
+  const saves: SaveGame = new SaveGame('groovescore');
+  const created_at: number = saves.saved_games[0].timestamp;
+  const game: Game = new Game();
+  expect(game.load(0)).toBe(true);
+
+  function check_time(modified_at: number): void {
+    saves.reload();
+    expect(saves.saved_games[0]).toMatchObject({ timestamp: created_at, modified_at });
+  }
+
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(1000);
+    game.edit_points(0, 1);
+    check_time(1000);
+    vi.setSystemTime(2000);
+    game.undo();
+    check_time(2000);
+    vi.setSystemTime(3000);
+    expect(game.load(0)).toBe(true);
+    check_time(2000);
+    game.redo();
+    check_time(3000);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('preserves the game creation time when history starts in a later frame', () => {
   const saves: SaveGame = new SaveGame('groovescore');
   const save: SavedGame = {
-    schema_version, app_version: '0.2.0', created_at: 1000,
+    schema_version, app_version: '0.2.0', created_at: 1000, modified_at: 1500,
     game: { options: { num_reds: 10, num_frames: 3 }, undo_stack: JSON.parse(v020), undo_index: 1 },
   };
   localStorage.setItem('groovescore-game-0', JSON.stringify(save));
@@ -121,7 +152,7 @@ it('recovers the current legacy score even when the first snapshot is lost', () 
 });
 
 function newer_save(slot: number): void {
-  const header: SaveHeader = { schema_version: schema_version + 1, app_version: '9.0.0', created_at: 1000 + slot };
+  const header: SaveHeader = { schema_version: schema_version + 1, app_version: '9.0.0', created_at: 1000 + slot, modified_at: 3000 + slot };
   localStorage.setItem(`groovescore-game-${slot}`, JSON.stringify({ ...header, game: { unknown: true } }));
 }
 
@@ -129,7 +160,7 @@ it('lists newer saves by header without interpreting the payload or falling back
   localStorage.setItem('groovescore-save-2', v020);
   newer_save(2);
   const saves: SaveGame = new SaveGame('groovescore');
-  expect(saves.saved_games[0]).toEqual({ slot: 2, status: 'newer', timestamp: 1002, app_version: '9.0.0' });
+  expect(saves.saved_games[0]).toEqual({ slot: 2, status: 'newer', timestamp: 1002, modified_at: 3002, app_version: '9.0.0' });
   expect(new Game().load(2)).toBe(false);
   expect(saves.new_game_slot()).not.toBe(2);
 });
@@ -151,7 +182,7 @@ it('prefers empty slots, then corrupt slots, then the oldest supported game', ()
   expect(saves.new_game_slot()).toBe(2);
 
   localStorage.setItem('groovescore-game-2', JSON.stringify({
-    schema_version, app_version: '0.2.0', created_at: 2000,
+    schema_version, app_version: '0.2.0', created_at: 2000, modified_at: 4000000000000,
     game: { options: { num_reds: 10, num_frames: 3 }, undo_stack: JSON.parse(v020), undo_index: 1 },
   }));
   saves.reload();

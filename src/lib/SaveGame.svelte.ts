@@ -10,7 +10,8 @@ type SaveResult = ParsedSave | { status: 'empty' | 'corrupt' | 'unavailable' };
 export type SaveGameId = {
   slot: number;
   status: SaveResult['status'];
-  timestamp: number;
+  timestamp: number; // creation time used for display and slot replacement
+  modified_at: number;
   app_version?: string;
   incomplete?: boolean;
 };
@@ -54,11 +55,13 @@ export class SaveGame {
   reload(): void {
     this.saved_games = [0, 1, 2].map((slot: number): SaveGameId => {
       const result: SaveResult = SaveGame.read(slot);
+      if (result.status !== 'ready' && result.status !== 'newer')
+        return { slot, status: result.status, timestamp: 0, modified_at: 0 };
+
+      const { created_at, modified_at } = result.save;
       if (result.status === 'ready')
-        return { slot, status: result.status, timestamp: result.save.created_at, incomplete: result.incomplete };
-      if (result.status === 'newer')
-        return { slot, status: result.status, timestamp: result.save.created_at, app_version: result.save.app_version };
-      return { slot, status: result.status, timestamp: 0 };
+        return { slot, status: result.status, timestamp: created_at, modified_at, incomplete: result.incomplete };
+      return { slot, status: result.status, timestamp: created_at, modified_at, app_version: result.save.app_version };
     }).sort((a: SaveGameId, b: SaveGameId) => b.timestamp - a.timestamp);
   }
 
@@ -77,6 +80,7 @@ export class SaveGame {
       schema_version,
       app_version: version,
       created_at,
+      modified_at: Date.now(),
       game: {
         options: undo_stack[0].options,
         undo_stack: undo_stack.map((state: State) => state.snapshot()),
