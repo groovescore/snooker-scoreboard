@@ -344,6 +344,44 @@ it('rechecks the save before deletion and protects newer formats', () => {
   expect(localStorage.getItem(key)).not.toBeNull();
 });
 
+it('deletes listed games in bulk except active, newer and inaccessible saves', () => {
+  newer_save();
+  localStorage.setItem(legacy, v010);
+  localStorage.setItem('groovescore-save-1', '{');
+  localStorage.setItem('groovescore-settings', '{}');
+  localStorage.setItem('groovescore-players', '{}');
+  const older: string = store_game(1000);
+  const inaccessible: string = store_game(2000);
+  const game: Game = new Game();
+  const saves: SaveGame = new SaveGame('groovescore');
+  game.new_game(new_options(), 10);
+  const read = localStorage.getItem.bind(localStorage);
+  vi.spyOn(localStorage, 'getItem').mockImplementation((id: string) => {
+    if (id === inaccessible)
+      throw new Error('Access denied');
+    return read(id);
+  });
+  saves.reload();
+  const unlisted: string = store_game(4000);
+  expect(saves.remove_all(game.active_key).sort()).toEqual([legacy, 'groovescore-save-1', older].sort());
+  expect(saves.saved_games.map(({ key }) => key).sort()).toEqual([game.active_key, key, inaccessible, unlisted].sort());
+  expect(localStorage.getItem('groovescore-settings')).toBe('{}');
+  expect(localStorage.getItem('groovescore-players')).toBe('{}');
+});
+
+it('continues bulk deletion after a failure and skips changed saves', () => {
+  const failed: string = store_game(3000);
+  const changed: string = store_game(2000);
+  const other: string = store_game(1000);
+  const saves: SaveGame = new SaveGame('groovescore');
+  localStorage.setItem(changed, localStorage.getItem(failed));
+  vi.spyOn(localStorage, 'removeItem').mockImplementationOnce(() => { throw new Error('Access denied'); });
+  expect(saves.remove_all(undefined)).toEqual([other]);
+  expect(saves.saved_games).toHaveLength(2);
+  expect(saves.remove_all(undefined).sort()).toEqual([failed, changed].sort());
+  expect(saves.saved_games).toHaveLength(0);
+});
+
 it('reports failed deletion without losing the save', () => {
   localStorage.setItem(legacy, v020);
   const saves: SaveGame = new SaveGame('groovescore');

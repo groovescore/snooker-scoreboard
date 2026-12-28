@@ -91,6 +91,13 @@
     return true;
   }
 
+  function ui_delete_all_games(): number {
+    const removed: string[] = savegame.remove_all(game.active_key);
+    if (recent_game && removed.includes(recent_game.key))
+      recent_game = undefined;
+    return removed.length;
+  }
+
   function ui_new_game(): void {
     if (!options.can_new_game())
       return;
@@ -323,7 +330,8 @@
       <NewGame {options} can_new_game={options.can_new_game()} on_new_game={ui_new_game} />
     {:else if ui_page === 'saves'}
       <SavedGames saves={savegame.saved_games} unavailable={savegame.unavailable} active_key={game.active_key}
-		  on_load_game={ui_load_game} on_delete_game={ui_delete_game} />
+		  on_load_game={ui_load_game} on_delete_game={ui_delete_game}
+		  on_delete_all={ui_delete_all_games} />
     {:else if ui_page === 'settings'}
       <SettingsPage {settings} {options} />
     {:else if ui_page === 'about'}
