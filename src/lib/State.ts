@@ -132,7 +132,9 @@ export class State {
     const reds_and_blacks: number = this.num_reds() * (1 + 7);
     const colors: number = [2, 3, 4, 5, 6, 7].slice(-this.num_colors()).reduce((a, b) => a + b);
 
-    return reds_and_blacks + colors;
+    const color_after_red = this.red ? 7 : 0;
+
+    return reds_and_blacks + color_after_red + colors;
   }
 
   get_players(): Player[] {
