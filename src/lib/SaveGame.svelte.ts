@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// SPDX-FileCopyrightText: 2024 Jani Nikula <jani@nikula.org>
+// SPDX-FileCopyrightText: 2024, 2026 Jani Nikula <jani@nikula.org>
 
 import { version } from '../../package.json';
+import type { GameRetention } from './Settings.ts';
 import { State, type SavedState } from './State.ts';
 import { read_save, read_legacy_game, schema_version, type ParsedSave, type SavedGame } from './save-format.ts';
 
-type SaveResult = ParsedSave | { status: 'empty' | 'corrupt' | 'unavailable' };
+type SaveResult = (ParsedSave & { json: string }) | { status: 'corrupt' | 'unavailable' };
 
 export type SaveGameId = {
-  slot: number;
+  key: string;
   status: SaveResult['status'];
   timestamp: number; // creation time
   modified_at: number;
@@ -17,59 +18,94 @@ export type SaveGameId = {
   incomplete?: boolean;
 };
 
-export type LoadedGame = { created_at: number, undo_stack: State[], undo_index: number };
+type GameHistory = { created_at: number, undo_stack: State[], undo_index: number };
+type StoredGame = { key: string, json: string };
+export type SaveTarget = StoredGame | { retention: GameRetention };
+export type LoadedGame = GameHistory & { target: StoredGame };
+
+const game_key: RegExp = /^game-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const legacy_key: RegExp = /^save-[012]$/;
+
+function uuid(): string {
+  if (crypto.randomUUID)
+    return crypto.randomUUID();
+
+  // randomUUID requires a secure context, unlike getRandomValues on a LAN.
+  const bytes: Uint8Array = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex: string = Array.from(bytes, (byte: number) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 export class SaveGame {
-  saved_games: SaveGameId[] = $state();
+  saved_games: SaveGameId[] = $state([]);
+  unavailable: boolean = $state(false);
   private static prefix: string;
 
   constructor(saveprefix: string) {
-    SaveGame.prefix = saveprefix;
+    SaveGame.prefix = `${saveprefix}-`;
     this.reload();
   }
 
-  private static read(slot: number): SaveResult {
+  private static read(key: string): SaveResult {
     let json: string | null;
-    let legacy: boolean;
     try {
-      json = localStorage.getItem(`${this.prefix}-game-${slot}`);
-      // Never fall back to a stale legacy save if the new key exists.
-      legacy = json === null;
-      if (legacy)
-        json = localStorage.getItem(`${this.prefix}-save-${slot}`);
+      json = localStorage.getItem(key);
     } catch {
       return { status: 'unavailable' };
     }
     if (json === null)
-      return { status: 'empty' };
+      return { status: 'unavailable' };
 
     try {
       const data: unknown = JSON.parse(json);
-      if (legacy)
-        return read_legacy_game(data);
-      return read_save(data);
+      const parsed: ParsedSave = key.startsWith(`${this.prefix}save-`) ? read_legacy_game(data) : read_save(data);
+      return { ...parsed, json };
     } catch {
       return { status: 'corrupt' };
     }
   }
 
-  reload(): void {
-    this.saved_games = [0, 1, 2].map((slot: number): SaveGameId => {
-      const result: SaveResult = SaveGame.read(slot);
-      if (result.status !== 'ready' && result.status !== 'newer')
-        return { slot, status: result.status, timestamp: 0, modified_at: 0 };
+  private static list(): SaveGameId[] {
+    const saves: SaveGameId[] = [];
+    for (let i: number = 0; i < localStorage.length; i++) {
+      const key: string | null = localStorage.key(i);
+      if (!key?.startsWith(this.prefix))
+        continue;
+      const suffix: string = key.slice(this.prefix.length);
+      if (!game_key.test(suffix) && !legacy_key.test(suffix))
+        continue;
+
+      const result: SaveResult = this.read(key);
+      if (result.status !== 'ready' && result.status !== 'newer') {
+        saves.push({ key, status: result.status, timestamp: 0, modified_at: 0 });
+        continue;
+      }
 
       const { created_at, modified_at } = result.save;
+      const entry: SaveGameId = { key, status: result.status, timestamp: created_at, modified_at };
       if (result.status === 'ready') {
         const { undo_stack, undo_index } = result.save.game;
         const { players } = undo_stack[undo_index];
-        return {
-          slot, status: result.status, timestamp: created_at, modified_at,
-          player_names: [players[0].name, players[1].name], incomplete: result.incomplete,
-        };
+        entry.player_names = [players[0].name, players[1].name];
+        entry.incomplete = result.incomplete;
+      } else {
+        entry.app_version = result.save.app_version;
       }
-      return { slot, status: result.status, timestamp: created_at, modified_at, app_version: result.save.app_version };
-    }).sort((a: SaveGameId, b: SaveGameId) => b.modified_at - a.modified_at);
+      saves.push(entry);
+    }
+    return saves.sort((a: SaveGameId, b: SaveGameId) => b.modified_at - a.modified_at);
+  }
+
+  reload(): void {
+    try {
+      this.saved_games = SaveGame.list();
+      this.unavailable = false;
+    } catch {
+      this.saved_games = [];
+      this.unavailable = true;
+    }
   }
 
   recent_game(now: number): SaveGameId | undefined {
@@ -78,17 +114,21 @@ export class SaveGame {
       save.status === 'ready' && save.modified_at <= now && now - save.modified_at < six_hours);
   }
 
-  new_game_slot(): number | undefined {
-    // Never replace a newer save or assume an inaccessible slot is empty.
-    for (const status of ['empty', 'corrupt', 'ready']) {
-      const oldest: SaveGameId | undefined = this.saved_games.filter((s: SaveGameId) => s.status === status).pop();
-      if (oldest)
-        return oldest.slot;
+  private static prune(current: string, limit: GameRetention): void {
+    if (limit === 'all')
+      return;
+
+    // Reserve one place for the new game even if the clock moved backwards.
+    const older: SaveGameId[] = this.list().filter((save: SaveGameId) =>
+      save.key !== current && save.status === 'ready');
+    for (const save of older.slice(limit - 1).reverse()) {
+      const result: SaveResult = this.read(save.key);
+      if (result.status === 'ready' && result.save.modified_at === save.modified_at)
+        localStorage.removeItem(save.key);
     }
-    return undefined;
   }
 
-  static save({ created_at, undo_stack, undo_index }: LoadedGame, slot: number): boolean {
+  static save({ created_at, undo_stack, undo_index }: GameHistory, target: SaveTarget): StoredGame | undefined {
     const save: SavedGame = {
       schema_version,
       app_version: version,
@@ -100,23 +140,39 @@ export class SaveGame {
         undo_index,
       },
     };
-    const json: string = JSON.stringify(save);
+    const legacy: boolean = 'key' in target && target.key.startsWith(`${this.prefix}save-`);
+    let stored: StoredGame;
     try {
-      localStorage.setItem(`${this.prefix}-game-${slot}`, json);
-      return true;
+      const key: string = 'key' in target && !legacy ? target.key : `${this.prefix}game-${uuid()}`;
+      // Recheck changed saves in case another build upgraded the format.
+      if ('key' in target && !legacy && localStorage.getItem(key) !== target.json && this.read(key).status !== 'ready')
+        return undefined;
+      stored = { key, json: JSON.stringify(save) };
+      localStorage.setItem(key, stored.json);
     } catch {
-      return false;
+      return undefined;
     }
+
+    // Cleanup failure must not lose the new key or duplicate the next autosave.
+    try {
+      if ('retention' in target)
+        this.prune(stored.key, target.retention);
+      else if (legacy && localStorage.getItem(target.key) === target.json)
+        localStorage.removeItem(target.key);
+    } catch {
+      // The game was saved, but old saves may remain.
+    }
+    return stored;
   }
 
-  static load(slot: number): LoadedGame | null {
-    const result: SaveResult = this.read(slot);
+  static load(key: string): LoadedGame | null {
+    const result: SaveResult = this.read(key);
     if (result.status !== 'ready')
       return null;
 
     const { game }: SavedGame = result.save;
     const undo_stack: State[] = game.undo_stack.map((snapshot: SavedState) =>
       State.from_snapshot(game.options, snapshot));
-    return { created_at: result.save.created_at, undo_stack, undo_index: game.undo_index };
+    return { created_at: result.save.created_at, undo_stack, undo_index: game.undo_index, target: { key, json: result.json } };
   }
 }

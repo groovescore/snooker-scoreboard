@@ -2,13 +2,14 @@
 // SPDX-FileCopyrightText: 2022 Jani Nikula <jani@nikula.org>
 
 import { Options } from './Options.svelte.ts';
-import { SaveGame, type LoadedGame } from './SaveGame.svelte.ts';
+import { SaveGame, type LoadedGame, type SaveTarget } from './SaveGame.svelte.ts';
+import type { GameRetention } from './Settings.ts';
 import { State } from './State.ts';
 
 export class Game {
   private undo_stack: State[] = $state([]);
   private undo_index: number = $state(-1);
-  private save_game_slot: number;
+  private save_target: SaveTarget;
   private created_at: number;
   save_failed: boolean = $state(false);
 
@@ -16,15 +17,18 @@ export class Game {
   }
 
   save(): void {
-    this.save_failed = !SaveGame.save({
+    const saved: SaveTarget | undefined = SaveGame.save({
       created_at: this.created_at,
       undo_stack: this.undo_stack,
       undo_index: this.undo_index,
-    }, this.save_game_slot);
+    }, this.save_target);
+    this.save_failed = saved === undefined;
+    if (saved)
+      this.save_target = saved;
   }
 
-  load(slot: number): boolean {
-    const saved: LoadedGame | null = SaveGame.load(slot);
+  load(key: string): boolean {
+    const saved: LoadedGame | null = SaveGame.load(key);
     if (!saved)
       return false;
 
@@ -32,7 +36,7 @@ export class Game {
     this.undo_stack = saved.undo_stack;
     this.undo_index = saved.undo_index;
 
-    this.save_game_slot = slot;
+    this.save_target = saved.target;
     this.save_failed = false;
     return true;
   }
@@ -128,11 +132,11 @@ export class Game {
     this.save();
   }
 
-  new_game(options: Options, slot: number): void {
+  new_game(options: Options, retention: GameRetention): void {
     this.undo_stack = [new State(options)];
     this.undo_index = 0;
     this.created_at = this.state.timestamp;
-    this.save_game_slot = slot;
+    this.save_target = { retention };
     this.save();
   }
 };

@@ -24,7 +24,7 @@ Features
 
 * Unlimited undo and redo.
 
-* Autosave of last three games.
+* Automatic saving of the last ten games by default.
 
 * Game and frame statistics.
 

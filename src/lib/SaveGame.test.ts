@@ -8,9 +8,12 @@ import { Game } from './Game.svelte.ts';
 import { SaveGame } from './SaveGame.svelte.ts';
 import { read_legacy_game, schema_version, type SaveHeader, type SavedGame } from './save-format.ts';
 import type { GameOptions, SavedState } from './State.ts';
-import { setup_storage } from './test-utils.ts';
+import { new_options, setup_storage } from './test-utils.ts';
 
 beforeEach(setup_storage);
+
+const legacy: string = 'groovescore-save-0';
+const key: string = `groovescore-game-${crypto.randomUUID()}`;
 
 type LegacySaveCase = {
   release: string;
@@ -27,13 +30,14 @@ it.each([
 ])('resumes a game saved by $release', ({ json, reds, frames, player }: LegacySaveCase) => {
   localStorage.setItem('groovescore-save-0', json);
   const saves: SaveGame = new SaveGame('groovescore');
-  expect(saves.saved_games[0].slot).toBe(0);
+  expect(saves.saved_games[0].key).toBe(legacy);
   expect(saves.saved_games[0].timestamp).toBeGreaterThan(0);
   expect(saves.saved_games[0].modified_at).toBe(saves.saved_games[0].timestamp);
 
   const game: Game = new Game();
-  expect(game.load(0)).toBe(true);
-  expect(localStorage.getItem('groovescore-game-0')).toBeNull();
+  expect(game.load(legacy)).toBe(true);
+  expect(localStorage.length).toBe(1);
+  expect(localStorage.getItem(legacy)).toBe(json);
   expect(game.state.max_frames).toBe(frames);
   expect(game.state.num_reds()).toBe(reds - 1);
   expect(game.state.current_player().pid).toBe(player);
@@ -49,9 +53,11 @@ it.each([
   game.redo();
   game.pot_ball(7);
   expect(game.state.current_player().points).toBe(8);
-  expect(localStorage.getItem('groovescore-save-0')).toBe(json);
+  expect(localStorage.getItem(legacy)).toBeNull();
+  saves.reload();
+  expect(saves.saved_games).toHaveLength(1);
   const resumed: Game = new Game();
-  expect(resumed.load(0)).toBe(true);
+  expect(resumed.load(saves.saved_games[0].key)).toBe(true);
   expect(resumed.state.current_player().points).toBe(8);
 });
 
@@ -60,7 +66,7 @@ it('lists the players from the selected snapshot, not the redo history', () => {
   save.game.undo_index = 0;
   save.game.undo_stack[0].players[0].name = 'Alice';
   save.game.undo_stack[0].players[1].name = 'Bob';
-  localStorage.setItem('groovescore-game-0', JSON.stringify(save));
+  localStorage.setItem(key, JSON.stringify(save));
 
   const saves: SaveGame = new SaveGame('groovescore');
   expect(saves.saved_games[0].player_names).toEqual(['Alice', 'Bob']);
@@ -71,7 +77,7 @@ it('updates the modification time on writes, not when loading a game', () => {
   const saves: SaveGame = new SaveGame('groovescore');
   const created_at: number = saves.saved_games[0].timestamp;
   const game: Game = new Game();
-  expect(game.load(0)).toBe(true);
+  expect(game.load(legacy)).toBe(true);
 
   function check_time(modified_at: number): void {
     saves.reload();
@@ -87,7 +93,7 @@ it('updates the modification time on writes, not when loading a game', () => {
     game.undo();
     check_time(2000);
     vi.setSystemTime(3000);
-    expect(game.load(0)).toBe(true);
+    expect(game.load(saves.saved_games[0].key)).toBe(true);
     check_time(2000);
     game.redo();
     check_time(3000);
@@ -102,9 +108,9 @@ it('preserves the game creation time when history starts in a later frame', () =
     schema_version, app_version: '0.2.0', created_at: 1000, modified_at: 1500,
     game: { options: { num_reds: 10, num_frames: 3 }, undo_stack: JSON.parse(v020), undo_index: 1 },
   };
-  localStorage.setItem('groovescore-game-0', JSON.stringify(save));
+  localStorage.setItem(key, JSON.stringify(save));
   const game: Game = new Game();
-  expect(game.load(0)).toBe(true);
+  expect(game.load(key)).toBe(true);
   game.pot_ball(7);
   saves.reload();
   expect(saves.saved_games[0].timestamp).toBe(1000);
@@ -123,12 +129,12 @@ it('keeps only contiguous undo and redo history around the selected score', () =
   const json: string = JSON.stringify({
     ...save, game: { ...save.game, undo_stack: snapshots, undo_index: 3 },
   });
-  localStorage.setItem('groovescore-game-0', json);
+  localStorage.setItem(key, json);
   const saves: SaveGame = new SaveGame('groovescore');
   expect(saves.saved_games[0].incomplete).toBe(true);
   const game: Game = new Game();
-  expect(game.load(0)).toBe(true);
-  expect(localStorage.getItem('groovescore-game-0')).toBe(json);
+  expect(game.load(key)).toBe(true);
+  expect(localStorage.getItem(key)).toBe(json);
   expect(game.state.current_player().points).toBe(4);
   game.undo();
   expect(game.state.current_player().points).toBe(3);
@@ -143,10 +149,10 @@ it('rejects a corrupt selected snapshot even when the last snapshot is valid', (
   const save: SavedGame = read_legacy_game(JSON.parse(v020)).save;
   save.game.undo_index = 0;
   save.game.undo_stack[0].players[0].points = -1;
-  localStorage.setItem('groovescore-game-0', JSON.stringify(save));
+  localStorage.setItem(key, JSON.stringify(save));
   const saves: SaveGame = new SaveGame('groovescore');
   expect(saves.saved_games[0].status).toBe('corrupt');
-  expect(new Game().load(0)).toBe(false);
+  expect(new Game().load(key)).toBe(false);
 });
 
 it('recovers the current legacy score even when the first snapshot is lost', () => {
@@ -156,24 +162,29 @@ it('recovers the current legacy score even when the first snapshot is lost', () 
   const saves: SaveGame = new SaveGame('groovescore');
   expect(saves.saved_games[0].incomplete).toBe(true);
   const game: Game = new Game();
-  expect(game.load(0)).toBe(true);
+  expect(game.load(saves.saved_games[0].key)).toBe(true);
   expect(game.state.current_player().points).toBe(1);
   expect(game.can_undo).toBe(false);
   expect(game.can_redo).toBe(false);
 });
 
-function newer_save(slot: number): void {
-  const header: SaveHeader = { schema_version: schema_version + 1, app_version: '9.0.0', created_at: 1000 + slot, modified_at: 3000 + slot };
-  localStorage.setItem(`groovescore-game-${slot}`, JSON.stringify({ ...header, game: { unknown: true } }));
+function newer_save(): void {
+  const header: SaveHeader = { schema_version: schema_version + 1, app_version: '9.0.0', created_at: 1000, modified_at: 3000 };
+  localStorage.setItem(key, JSON.stringify({ ...header, game: { unknown: true } }));
 }
 
-it('lists newer saves by header without interpreting the payload or falling back', () => {
-  localStorage.setItem('groovescore-save-2', v020);
-  newer_save(2);
+function store_game(modified_at: number): string {
+  const save: SavedGame = read_legacy_game(JSON.parse(v020)).save;
+  const id: string = `groovescore-game-${crypto.randomUUID()}`;
+  localStorage.setItem(id, JSON.stringify({ ...save, modified_at }));
+  return id;
+}
+
+it('lists newer saves by header without interpreting the payload', () => {
+  newer_save();
   const saves: SaveGame = new SaveGame('groovescore');
-  expect(saves.saved_games[0]).toEqual({ slot: 2, status: 'newer', timestamp: 1002, modified_at: 3002, app_version: '9.0.0' });
-  expect(new Game().load(2)).toBe(false);
-  expect(saves.new_game_slot()).not.toBe(2);
+  expect(saves.saved_games[0]).toEqual({ key, status: 'newer', timestamp: 1000, modified_at: 3000, app_version: '9.0.0' });
+  expect(new Game().load(key)).toBe(false);
 });
 
 it('selects the most recently modified readable game if less than six hours old at startup', () => {
@@ -181,44 +192,123 @@ it('selects the most recently modified readable game if less than six hours old 
   const six_hours: number = 6 * 60 * 60 * 1000;
   expect(saves.recent_game(3000)).toBeUndefined();
 
-  newer_save(0);
-  const save: SavedGame = read_legacy_game(JSON.parse(v020)).save;
-  localStorage.setItem('groovescore-game-1', JSON.stringify({ ...save, modified_at: 1000 }));
-  localStorage.setItem('groovescore-game-2', JSON.stringify({ ...save, modified_at: 2000 }));
+  newer_save();
+  store_game(1000);
+  const latest: string = store_game(2000);
   saves.reload();
-  expect(saves.recent_game(3000)?.slot).toBe(2);
-  expect(saves.recent_game(2000 + six_hours - 1)?.slot).toBe(2);
+  expect(saves.recent_game(3000)?.key).toBe(latest);
+  expect(saves.recent_game(2000 + six_hours - 1)?.key).toBe(latest);
   expect(saves.recent_game(2000 + six_hours)).toBeUndefined();
-  expect(new Game().load(2)).toBe(true);
+  expect(new Game().load(latest)).toBe(true);
 });
 
-it('offers no new game slot when all three saves require a newer app', () => {
-  [0, 1, 2].forEach(newer_save);
+it('discovers only UUID games and released legacy keys', () => {
+  for (const other of ['groovescore-game-0', 'groovescore-game-extra', 'groovescore-save-3', 'other-save-0', 'groovescore-settings'])
+    localStorage.setItem(other, v020);
   const saves: SaveGame = new SaveGame('groovescore');
-  expect(saves.new_game_slot()).toBeUndefined();
+  expect(saves.saved_games).toHaveLength(0);
+  const game: Game = new Game();
+  game.new_game(new_options(), 3);
+  saves.reload();
+  const first: string = saves.saved_games[0].key;
+  expect(first).toMatch(/^groovescore-game-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  game.pot_ball(1);
+  game.new_game(new_options(), 3);
+  saves.reload();
+  expect(saves.saved_games).toHaveLength(2);
+  expect(game.load(first)).toBe(true);
+  expect(game.state.current_player().points).toBe(1);
 });
 
-it('prefers empty slots, then corrupt slots, then the least recently modified supported game', () => {
-  newer_save(0);
-  localStorage.setItem('groovescore-game-2', '{');
+it('keeps the legacy entry until migration succeeds', () => {
+  localStorage.setItem(legacy, v010);
   const saves: SaveGame = new SaveGame('groovescore');
-  expect(saves.new_game_slot()).toBe(1);
-
-  localStorage.setItem('groovescore-save-1', v010);
+  const game: Game = new Game();
+  expect(game.load(legacy)).toBe(true);
+  vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => { throw new Error('Full'); });
+  game.undo();
+  expect(game.save_failed).toBe(true);
+  expect(localStorage.getItem(legacy)).toBe(v010);
+  game.redo();
+  expect(localStorage.getItem(legacy)).toBeNull();
   saves.reload();
-  expect(saves.new_game_slot()).toBe(2);
+  expect(saves.saved_games).toHaveLength(1);
+});
 
-  localStorage.setItem('groovescore-game-2', JSON.stringify({
-    schema_version, app_version: '0.2.0', created_at: 2000, modified_at: 4000000000000,
-    game: { options: { num_reds: 10, num_frames: 3 }, undo_stack: JSON.parse(v020), undo_index: 1 },
-  }));
+it('does not delete a replacement legacy game during migration', () => {
+  localStorage.setItem(legacy, v010);
+  const saves: SaveGame = new SaveGame('groovescore');
+  const game: Game = new Game();
+  expect(game.load(legacy)).toBe(true);
+  localStorage.setItem(legacy, v020);
+  game.undo();
+  expect(localStorage.getItem(legacy)).toBe(v020);
   saves.reload();
-  expect(saves.saved_games.map(({ slot }) => slot)).toEqual([2, 1, 0]);
-  expect(saves.new_game_slot()).toBe(1);
+  expect(saves.saved_games).toHaveLength(2);
+});
+
+it('keeps using the migrated key when removing the legacy entry fails', () => {
+  localStorage.setItem(legacy, v010);
+  const saves: SaveGame = new SaveGame('groovescore');
+  const game: Game = new Game();
+  expect(game.load(legacy)).toBe(true);
+  vi.spyOn(localStorage, 'removeItem').mockImplementationOnce(() => { throw new Error('Access denied'); });
+  game.undo();
+  expect(game.save_failed).toBe(false);
+  game.redo();
+  saves.reload();
+  expect(saves.saved_games).toHaveLength(2);
+  expect(localStorage.getItem(legacy)).toBe(v010);
+});
+
+it('does not overwrite a game upgraded by another build after loading', () => {
+  localStorage.setItem(key, JSON.stringify(read_legacy_game(JSON.parse(v020)).save));
+  const saves: SaveGame = new SaveGame('groovescore');
+  const game: Game = new Game();
+  expect(game.load(key)).toBe(true);
+  newer_save();
+  game.undo();
+  expect(game.save_failed).toBe(true);
+  saves.reload();
+  expect(saves.saved_games[0].status).toBe('newer');
+});
+
+it('prunes the least recently modified games, including legacy saves, only after a successful write', () => {
+  const saves: SaveGame = new SaveGame('groovescore');
+  newer_save();
+  localStorage.setItem(legacy, v010);
+  const oldest: string = store_game(1);
+  const latest: string = store_game(4000000000000);
+  const previous: string = store_game(3000000000000);
+  const game: Game = new Game();
+  vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => { throw new Error('Full'); });
+  game.new_game(new_options(), 3);
+  expect(localStorage.length).toBe(5);
+  game.pot_ball(1);
+  expect(localStorage.getItem(legacy)).toBeNull();
+  expect(localStorage.getItem(oldest)).toBeNull();
+  saves.reload();
+  expect(saves.saved_games.map(({ key }) => key)).toEqual([latest, previous, expect.any(String), key]);
+  store_game(2);
+  game.undo();
+  expect(localStorage.length).toBe(5);
+});
+
+it.each([10, 25, 'all'] as const)('applies retention %s beyond the old slot limit', (limit: 10 | 25 | 'all') => {
+  const saves: SaveGame = new SaveGame('groovescore');
+  for (let i: number = 0; i < 26; i++)
+    store_game(i);
+  new Game().new_game(new_options(), limit);
+  saves.reload();
+  expect(saves.saved_games).toHaveLength(limit === 'all' ? 27 : limit);
 });
 
 it('does not treat a storage access failure as a corrupt save', () => {
+  localStorage.setItem(legacy, v020);
   vi.spyOn(localStorage, 'getItem').mockImplementation(() => { throw new Error('Access denied'); });
   const saves: SaveGame = new SaveGame('groovescore');
-  expect(saves.new_game_slot()).toBeUndefined();
+  expect(saves.saved_games[0].status).toBe('unavailable');
+  vi.spyOn(localStorage, 'key').mockImplementation(() => { throw new Error('Access denied'); });
+  saves.reload();
+  expect(saves.unavailable).toBe(true);
 });
