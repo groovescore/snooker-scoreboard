@@ -6,6 +6,26 @@ import { Options } from './Options.svelte.ts';
 import { Player, type SavedPlayer } from './Player.ts';
 import { version } from '../../package.json';
 
+export type SavedState = {
+  max_frames: number;
+  max_balls: number;
+  break_off_pid: number;
+  num_frames: number;
+  _game_over: boolean;
+  version: string;
+  timestamp: number;
+  _start_timestamp: number;
+  _end_timestamp: number;
+  _shot_timestamp: number;
+  _num_balls: number;
+  cur_pid: number;
+  red: boolean;
+  foul: boolean;
+  respot_black: boolean;
+  _frame_over: boolean;
+  players: SavedPlayer[];
+};
+
 export class State {
   // game
   readonly max_frames: number;
@@ -30,8 +50,27 @@ export class State {
 
   private players: Player[] = [];
 
-  constructor(options: Options = null, source: { players: SavedPlayer[] } = null) {
-    if (options) {
+  constructor(options: Options | { snapshot: SavedState }) {
+    if ('snapshot' in options) {
+      const source: SavedState = options.snapshot;
+      this.max_frames = source.max_frames;
+      this.max_balls = source.max_balls;
+      this.break_off_pid = source.break_off_pid;
+      this.num_frames = source.num_frames;
+      this._game_over = source._game_over;
+      this.version = source.version;
+      this.timestamp = source.timestamp;
+      this._start_timestamp = source._start_timestamp;
+      this._end_timestamp = source._end_timestamp;
+      this._shot_timestamp = source._shot_timestamp;
+      this._num_balls = source._num_balls;
+      this.cur_pid = source.cur_pid;
+      this.red = source.red;
+      this.foul = source.foul;
+      this.respot_black = source.respot_black;
+      this._frame_over = source._frame_over;
+      this.players = source.players.map(Player.from_snapshot);
+    } else {
       this.max_frames = options.num_frames > 0 ? options.num_frames : 0;
       this.max_balls = options.num_reds + 6;
       this._num_balls = this.max_balls;
@@ -51,14 +90,41 @@ export class State {
 
       // frame
       this.timestamp = Date.now()
-    } else if (source) {
-      Object.assign(this, source);
-      this.players = source.players.map(Player.from_snapshot);
     }
   }
 
+  static from_snapshot(snapshot: SavedState): State {
+    return new State({ snapshot });
+  }
+
+  toJSON(): SavedState {
+    return this.snapshot();
+  }
+
+  snapshot(): SavedState {
+    return {
+      max_frames: this.max_frames,
+      max_balls: this.max_balls,
+      break_off_pid: this.break_off_pid,
+      num_frames: this.num_frames,
+      _game_over: this._game_over,
+      version: this.version,
+      timestamp: this.timestamp,
+      _start_timestamp: this._start_timestamp,
+      _end_timestamp: this._end_timestamp,
+      _shot_timestamp: this._shot_timestamp,
+      _num_balls: this._num_balls,
+      cur_pid: this.cur_pid,
+      red: this.red,
+      foul: this.foul,
+      respot_black: this.respot_black,
+      _frame_over: this._frame_over,
+      players: this.players.map((player: Player) => player.snapshot()),
+    };
+  }
+
   deepcopy(): State {
-    return new State(null, JSON.parse(JSON.stringify(this)));
+    return State.from_snapshot(this.snapshot());
   }
 
   private _get_player_by_pid(pid: number, other: boolean = false): Player {

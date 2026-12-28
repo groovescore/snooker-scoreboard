@@ -2,10 +2,24 @@
 // SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { State } from './State.ts';
+import { State, type SavedState } from './State.ts';
 import { new_options, setup_storage } from './test-utils.ts';
 
 beforeEach(setup_storage);
+
+it('copies a break in progress without sharing player state', () => {
+  const state: State = new State(new_options());
+  state.pot_ball(1);
+  const snapshot: SavedState = state.snapshot();
+  const copy: State = state.deepcopy();
+  expect(copy.snapshot()).toEqual(snapshot);
+
+  copy.pot_ball(7);
+  expect(copy.current_player().cur_break).toBe(8);
+  expect(state.current_player().cur_break).toBe(1);
+  expect(state.can_pot_ball(7)).toBe(true);
+  expect(state.snapshot()).toEqual(snapshot);
+});
 
 describe('remaining points', () => {
   it('keeps the color available until the turn ends', () => {

@@ -60,17 +60,13 @@ export class SaveGame {
   }
 
   static load(slot: number): State[] {
-    let undo_stack: State[] = [];
-
-    let json: string = localStorage.getItem(this.save_game_name(slot));
+    const json: string | null = localStorage.getItem(this.save_game_name(slot));
     if (!json)
       return null;
 
-    let source = JSON.parse(json);
-
-    for (let s of source)
-      undo_stack.push(new State(null, s));
-
-    return undo_stack;
+    const snapshots: unknown = JSON.parse(json);
+    if (!Array.isArray(snapshots))
+      return null;
+    return snapshots.map(State.from_snapshot);
   }
 }
