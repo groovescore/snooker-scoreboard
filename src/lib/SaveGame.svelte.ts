@@ -14,7 +14,7 @@ export type SaveGameId = {
   app_version?: string;
 };
 
-export type LoadedGame = { undo_stack: State[], undo_index: number };
+export type LoadedGame = { created_at: number, undo_stack: State[], undo_index: number };
 
 export class SaveGame {
   saved_games: SaveGameId[] = $state();
@@ -69,11 +69,11 @@ export class SaveGame {
     return undefined;
   }
 
-  static save(undo_stack: State[], undo_index: number, slot: number): void {
+  static save({ created_at, undo_stack, undo_index }: LoadedGame, slot: number): void {
     const save: SavedGame = {
       schema_version,
       app_version: version,
-      created_at: undo_stack[0].timestamp,
+      created_at,
       game: {
         options: undo_stack[0].options,
         undo_stack: undo_stack.map((state: State) => state.snapshot()),
@@ -91,6 +91,6 @@ export class SaveGame {
     const { game }: SavedGame = result.save;
     const undo_stack: State[] = game.undo_stack.map((snapshot: SavedState) =>
       State.from_snapshot(game.options, snapshot));
-    return { undo_stack, undo_index: game.undo_index };
+    return { created_at: result.save.created_at, undo_stack, undo_index: game.undo_index };
   }
 }

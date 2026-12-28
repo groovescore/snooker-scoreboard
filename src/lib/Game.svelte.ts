@@ -9,12 +9,17 @@ export class Game {
   private undo_stack: State[] = $state([]);
   private undo_index: number = $state(-1);
   private save_game_slot: number;
+  private created_at: number;
 
   constructor() {
   }
 
   save(): void {
-    SaveGame.save(this.undo_stack, this.undo_index, this.save_game_slot);
+    SaveGame.save({
+      created_at: this.created_at,
+      undo_stack: this.undo_stack,
+      undo_index: this.undo_index,
+    }, this.save_game_slot);
   }
 
   load(slot: number): boolean {
@@ -22,6 +27,7 @@ export class Game {
     if (!saved)
       return false;
 
+    this.created_at = saved.created_at;
     this.undo_stack = saved.undo_stack;
     this.undo_index = saved.undo_index;
 
@@ -116,6 +122,7 @@ export class Game {
   new_game(options: Options, slot: number): void {
     this.undo_stack = [new State(options)];
     this.undo_index = 0;
+    this.created_at = this.state.timestamp;
     this.save_game_slot = slot;
     // Note: Don't autosave before first shot
   }
