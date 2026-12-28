@@ -2,17 +2,29 @@
 <!-- SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
   import type { Settings } from './Settings.ts';
+  import type { Options } from './Options.svelte.ts';
 
   interface Props {
     settings: Settings;
-    on_remember_names_change: () => void;
+    options: Options;
   }
 
-  let { settings, on_remember_names_change }: Props = $props();
+  let { settings, options }: Props = $props();
+  let message: string = $state('');
 
   function remember_names(enable: boolean): void {
     settings.remember_names = enable;
-    on_remember_names_change();
+    options.reload();
+    message = '';
+  }
+
+  function forget(name: string): void {
+    message = options.forget_name(name) ? '' : 'Could not forget this name.';
+  }
+
+  function forget_all(): void {
+    if (window.confirm('Forget all player names on this device? Names in saved games will not change.'))
+      message = options.forget_all_names() ? 'All remembered names cleared.' : 'Could not clear all remembered names.';
   }
 </script>
 
@@ -33,6 +45,18 @@
 	   onchange={(event) => remember_names(event.currentTarget.checked)} />
   </label>
   <p>Turning this off keeps previously remembered names. Saved games always include player names.</p>
+  {#if options.remembered_names.length}
+    <ul aria-label='Remembered player names'>
+      {#each options.remembered_names as name}
+	<li>
+	  <span>{name}</span>
+	  <button aria-label={`Forget ${name}`} onclick={() => forget(name)}>Forget</button>
+	</li>
+      {/each}
+    </ul>
+  {/if}
+  <button class='forget-all' onclick={forget_all}>Forget all player names</button>
+  <p role='status'>{message}</p>
 </section>
 
 <style>
@@ -60,13 +84,49 @@
     font-size: 1.15em;
   }
 
-  label {
+  label, li {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     min-height: 48px;
+  }
+
+  label {
     cursor: pointer;
+  }
+
+  ul {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+  }
+
+  li {
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    flex: none;
+    min-height: 48px;
+    padding: 8px 12px;
+    font: inherit;
+    font-weight: 600;
+    color: #a12032;
+    background: white;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #fff1f2;
+  }
+
+  .forget-all {
+    margin-top: 16px;
+    border: 1px solid currentColor;
   }
 
   input {

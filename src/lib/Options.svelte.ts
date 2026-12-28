@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2024 Jani Nikula <jani@nikula.org>
 
-import { PlayerNames } from './PlayerNames.ts';
+import { PlayerNames, type PlayerHistory } from './PlayerNames.ts';
 import type { Settings } from './Settings.ts';
 
 export type SavedName = {
@@ -14,6 +14,7 @@ const modes: number[] = [6, 10, 15];
 
 export class Options {
   names: SavedName[] = $state([]);
+  remembered_names: string[] = $state([]);
   private readonly player_names: PlayerNames;
   private _num_players: number;
   private readonly settings: Settings;
@@ -42,15 +43,37 @@ export class Options {
   }
 
   reload(): void {
-    const recent: string[] | undefined = this.settings.remember_names ? this.player_names.load()?.recent : undefined;
+    const history: PlayerHistory | undefined = this.settings.remember_names ? this.player_names.load() : undefined;
+    this.remembered_names = history?.players ?? [];
     this.names = Array.from({ length: this._num_players }, (_, id: number) => ({
-      id, name: recent?.[id] ?? `Player ${id + 1}`,
+      id, name: history?.recent[id] ?? `Player ${id + 1}`,
     }));
   }
 
   save(): void {
     if (this.settings.remember_names)
       this.player_names.remember(this.names.map((player: SavedName) => player.name));
+  }
+
+  forget_name(name: string): boolean {
+    if (!this.player_names.forget(name))
+      return false;
+
+    const key: string = name.toUpperCase();
+    this.remembered_names = this.remembered_names.filter((player: string) => player.toUpperCase() !== key);
+    for (const player of this.names) {
+      if (player.name.toUpperCase() === key)
+        player.name = `Player ${player.id + 1}`;
+    }
+    return true;
+  }
+
+  forget_all_names(): boolean {
+    if (!this.player_names.forget_all())
+      return false;
+
+    this.reload();
+    return true;
   }
 
   get randomize(): boolean {

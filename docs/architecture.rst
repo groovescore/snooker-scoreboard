@@ -39,6 +39,8 @@ Where settings belong
   ``groovescore-names`` for both lists. Starting a new game updates the
   history and removes the legacy key only after successfully writing the
   migrated names. Loading a game does not update player history.
+  Disabling remembering hides the history without deleting it. **Forget all
+  player names** removes both name keys, not names in saved matches.
 * **Game options** such as match length are fixed at game creation. Copy
   them from the mutable setup screen into ``GameOptions``. All snapshots of
   a game share that frozen object.

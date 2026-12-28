@@ -97,6 +97,63 @@ it('keeps player history and unknown fields when recent names are malformed', ()
   });
 });
 
+it('forgets a player from history, recent names and setup without discarding other edits', () => {
+  const options: Options = new_options();
+  options.names[0].name = 'Alice';
+  options.names[1].name = 'Bob';
+  options.save();
+  options.reload();
+  options.names[0].name = 'ALICE';
+  options.names[1].name = 'Charlie';
+  expect(options.forget_name('Alice')).toBe(true);
+  expect(options.remembered_names).toEqual(['Bob']);
+  expect(options.names).toEqual([defaults[0], { id: 1, name: 'Charlie' }]);
+  expect(new_options().names).toEqual([defaults[0], { id: 1, name: 'Bob' }]);
+});
+
+it('forgets a legacy name before migration without losing the other player', () => {
+  localStorage.setItem('test-names', JSON.stringify([{ id: 0, name: 'Alice' }, { id: 1, name: 'Bob' }]));
+  const options: Options = new_options();
+  expect(options.forget_name('Bob')).toBe(true);
+  expect(localStorage.getItem('test-names')).toBeNull();
+  expect(new_options().remembered_names).toEqual(['Alice']);
+});
+
+it('clears both name keys and the setup form without changing settings or matches', () => {
+  const settings: Settings = new Settings('test');
+  const options: Options = new Options('test', 2, settings);
+  options.names[0].name = 'Alice';
+  options.save();
+  localStorage.setItem('test-names', JSON.stringify(options.names));
+  localStorage.setItem('test-game-0', 'current match');
+  localStorage.setItem('test-save-0', 'legacy match');
+  settings.remember_names = false;
+  options.reload();
+  expect(options.remembered_names).toEqual([]);
+  options.names[1].name = 'Bob';
+  expect(options.forget_all_names()).toBe(true);
+  expect(options.names).toEqual(defaults);
+  expect(localStorage.getItem('test-players')).toBeNull();
+  expect(localStorage.getItem('test-names')).toBeNull();
+  expect(localStorage.getItem('test-game-0')).toBe('current match');
+  expect(localStorage.getItem('test-save-0')).toBe('legacy match');
+  expect(settings.remember_names).toBe(false);
+  settings.remember_names = true;
+  expect(new_options().remembered_names).toEqual([]);
+});
+
+it('reports failed name removal and protects newer player data', () => {
+  const options: Options = new_options();
+  options.save();
+  vi.spyOn(localStorage, 'removeItem').mockImplementationOnce(() => { throw new Error('Denied'); });
+  expect(options.forget_all_names()).toBe(false);
+  const newer: string = JSON.stringify({ schema_version: 2 });
+  localStorage.setItem('test-players', newer);
+  expect(options.forget_name('Alice')).toBe(false);
+  expect(options.forget_all_names()).toBe(false);
+  expect(localStorage.getItem('test-players')).toBe(newer);
+});
+
 it('uses default names when storage access is denied', () => {
   vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
     throw new DOMException('Access denied', 'SecurityError');
