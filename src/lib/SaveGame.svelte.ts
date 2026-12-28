@@ -72,6 +72,12 @@ export class SaveGame {
     }).sort((a: SaveGameId, b: SaveGameId) => b.modified_at - a.modified_at);
   }
 
+  recent_game(now: number): SaveGameId | undefined {
+    const six_hours: number = 6 * 60 * 60 * 1000;
+    return this.saved_games.find((save: SaveGameId) =>
+      save.status === 'ready' && save.modified_at <= now && now - save.modified_at < six_hours);
+  }
+
   new_game_slot(): number | undefined {
     // Never replace a newer save or assume an inaccessible slot is empty.
     for (const status of ['empty', 'corrupt', 'ready']) {

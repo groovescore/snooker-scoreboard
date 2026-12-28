@@ -37,6 +37,11 @@ export class Game {
     return true;
   }
 
+  // A finished match is still active: the operator can undo its last shot.
+  get active(): boolean {
+    return this.undo_stack.length > 0;
+  }
+
   get state(): State {
     return this.undo_stack[this.undo_index];
   }
