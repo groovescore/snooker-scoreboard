@@ -3,7 +3,7 @@
 
 import * as timeutil from './time-util.ts';
 import { Options } from './Options.svelte.ts';
-import { Player } from './Player.ts';
+import { Player, type SavedPlayer } from './Player.ts';
 import { version } from '../../package.json';
 
 export class State {
@@ -30,15 +30,7 @@ export class State {
 
   private players: Player[] = [];
 
-  private _copy(source: Object): void {
-    // this will override players
-    Object.assign(this, source);
-
-    for (let i in this.players)
-      this.players[i] = new Player(0, '', this.players[i]);
-  }
-
-  constructor(options: Options = null, source: Object = null) {
+  constructor(options: Options = null, source: { players: SavedPlayer[] } = null) {
     if (options) {
       this.max_frames = options.num_frames > 0 ? options.num_frames : 0;
       this.max_balls = options.num_reds + 6;
@@ -60,14 +52,13 @@ export class State {
       // frame
       this.timestamp = Date.now()
     } else if (source) {
-      this._copy(source);
+      Object.assign(this, source);
+      this.players = source.players.map(Player.from_snapshot);
     }
   }
 
   deepcopy(): State {
-    let source: Object = JSON.parse(JSON.stringify(this));
-
-    return new State(null, source);
+    return new State(null, JSON.parse(JSON.stringify(this)));
   }
 
   private _get_player_by_pid(pid: number, other: boolean = false): Player {
