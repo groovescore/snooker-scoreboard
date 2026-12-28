@@ -2,6 +2,7 @@
 <!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
   import type { Options } from './Options.svelte.ts';
+  import PlayerNameInput from './PlayerNameInput.svelte';
 
   interface Props {
     options: Options;
@@ -22,11 +23,8 @@
 <form onsubmit={start_game}>
   <div class='row'>
     {#each options.names as player (player.id)}
-      <label>
-	Player {player.id + 1}
-	<input type='text' required maxlength='22' bind:value={player.name}
-	       aria-invalid={!options.valid_name(player)} />
-      </label>
+      <PlayerNameInput label={`Player ${player.id + 1}`} bind:value={player.name}
+		       names={options.remembered_names} invalid={!options.valid_name(player)} />
     {/each}
   </div>
 
@@ -100,7 +98,7 @@
     font-weight: 600;
   }
 
-  input[type=text], select {
+  select {
     box-sizing: border-box;
     display: block;
     width: 100%;
@@ -113,10 +111,6 @@
     border-radius: 10px;
     font: inherit;
     font-weight: normal;
-  }
-
-  input[aria-invalid=true] {
-    border-color: #b31d32;
   }
 
   fieldset {
@@ -174,7 +168,7 @@
     font-weight: bold;
   }
 
-  input:focus-visible + span, input[type=text]:focus-visible, select:focus-visible, button:focus-visible {
+  input:focus-visible + span, select:focus-visible, button:focus-visible {
     outline: 3px solid #347aca;
     outline-offset: 3px;
   }
