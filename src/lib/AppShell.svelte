@@ -17,10 +17,11 @@
   interface Props {
     page: ShellPage;
     on_navigate: (page: ShellPage) => void;
+    on_resume?: () => void;
     children: Snippet;
   }
 
-  let { page, on_navigate, children }: Props = $props();
+  let { page, on_navigate, on_resume, children }: Props = $props();
   const title: string = $derived(pages.find(item => item.id === page)?.label ?? '');
 </script>
 
@@ -38,6 +39,12 @@
 	</svg>
 	Groovescore
       </div>
+      {#if on_resume}
+	<button class='resume' onclick={on_resume}>
+	  <svg viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'><path d='M6 3v18l15-9z' /></svg>
+	  Resume game
+	</button>
+      {/if}
     </div>
     <nav aria-label='Main'>
       {#each pages as item (item.id)}
@@ -129,8 +136,22 @@
     flex: none;
   }
 
+  .resume {
+    padding: 10px 20px;
+    min-height: 52px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--accent);
+    color: white;
+    gap: 6px;
+  }
+
   @media (hover: hover) {
-    button:hover {
+    .resume:hover {
+      background: var(--ink);
+    }
+
+    nav button:hover {
       background: #e4efea;
     }
   }
@@ -158,7 +179,7 @@
   }
 
   @media (max-width: 800px) {
-    button {
+    nav button {
       flex-direction: column;
       justify-content: flex-start;
       padding: 8px 0;
@@ -174,6 +195,11 @@
 
     .bar {
       min-height: 76px;
+      gap: 6px;
+    }
+
+    .resume {
+      padding: 8px 12px;
     }
 
     .brand {
@@ -191,6 +217,24 @@
 
     button {
       font-size: 1rem;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .brand {
+      font-size: 1em;
+    }
+
+    .brand svg {
+      width: 28px;
+    }
+
+    .resume {
+      padding-inline: 8px;
+    }
+
+    .resume svg {
+      display: none;
     }
   }
 </style>

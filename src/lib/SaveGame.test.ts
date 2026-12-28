@@ -176,6 +176,22 @@ it('lists newer saves by header without interpreting the payload or falling back
   expect(saves.new_game_slot()).not.toBe(2);
 });
 
+it('selects the most recently modified readable game if less than six hours old at startup', () => {
+  const saves: SaveGame = new SaveGame('groovescore');
+  const six_hours: number = 6 * 60 * 60 * 1000;
+  expect(saves.recent_game(3000)).toBeUndefined();
+
+  newer_save(0);
+  const save: SavedGame = read_legacy_game(JSON.parse(v020)).save;
+  localStorage.setItem('groovescore-game-1', JSON.stringify({ ...save, modified_at: 1000 }));
+  localStorage.setItem('groovescore-game-2', JSON.stringify({ ...save, modified_at: 2000 }));
+  saves.reload();
+  expect(saves.recent_game(3000)?.slot).toBe(2);
+  expect(saves.recent_game(2000 + six_hours - 1)?.slot).toBe(2);
+  expect(saves.recent_game(2000 + six_hours)).toBeUndefined();
+  expect(new Game().load(2)).toBe(true);
+});
+
 it('offers no new game slot when all three saves require a newer app', () => {
   [0, 1, 2].forEach(newer_save);
   const saves: SaveGame = new SaveGame('groovescore');

@@ -21,6 +21,26 @@ function new_game() {
   return { game, slot };
 }
 
+it('keeps a game active before its first save and after match completion', () => {
+  const { game, slot }: { game: Game, slot: number } = new_game();
+  const loaded: Game = new Game();
+  expect(game.active).toBe(true);
+  expect(loaded.load(slot)).toBe(false);
+  expect(loaded.active).toBe(false);
+
+  const options: Options = new_options();
+  options.num_frames = 1;
+  game.new_game(options, slot);
+  game.pot_ball(1);
+  game.end_frame();
+  expect(game.active).toBe(true);
+  expect(game.state.is_game_winner(0)).toBe(true);
+
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.active).toBe(true);
+  expect(loaded.can_undo).toBe(true);
+});
+
 it('keeps the autosave readable when the clock moves backwards between shots', () => {
   const { game, slot }: { game: Game, slot: number } = new_game();
   vi.useFakeTimers();
