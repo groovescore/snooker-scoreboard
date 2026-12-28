@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
-  import type { Settings } from './Settings.ts';
+  import type { GameRetention, Settings } from './Settings.ts';
+  import DropdownArrow from './DropdownArrow.svelte';
   import type { Options } from './Options.svelte.ts';
 
   interface Props {
@@ -35,6 +36,24 @@
     <input type='checkbox' checked={settings.fullscreen ?? false}
 	   onchange={(event) => settings.fullscreen = event.currentTarget.checked} />
   </label>
+</section>
+
+<section>
+  <h2>Saved games</h2>
+  <label class='retention'>
+    Keep saved games
+    <span class='dropdown'>
+      <select aria-describedby='retention-help'
+	      bind:value={() => settings.game_retention, (limit: GameRetention) => settings.game_retention = limit}>
+	<option value={3}>Last 3 games</option>
+	<option value={10}>Last 10 games</option>
+	<option value={25}>Last 25 games</option>
+	<option value='all'>All games</option>
+      </select>
+      <DropdownArrow />
+    </span>
+  </label>
+  <p id='retention-help'>When you start a new game, games beyond this limit are deleted, least recently played first.</p>
 </section>
 
 <section>
@@ -94,6 +113,39 @@
 
   label {
     cursor: pointer;
+  }
+
+  .retention {
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .dropdown {
+    display: grid;
+    justify-items: end;
+    border: 1px solid #91a7a1;
+    border-radius: 10px;
+  }
+
+  .dropdown > :global(*) {
+    grid-area: 1 / 1;
+  }
+
+  select {
+    appearance: none;
+    min-height: 50px;
+    padding: 10px 66px 10px 14px;
+    background: white;
+    border: 0;
+    border-radius: inherit;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  select:focus-visible {
+    outline: 3px solid #347aca;
+    outline-offset: 3px;
   }
 
   ul {
