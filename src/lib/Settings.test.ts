@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
 import { beforeEach, expect, it, vi } from 'vitest';
-import { Settings } from './Settings.ts';
+import { Settings, type GameRetention } from './Settings.ts';
 import { setup_storage } from './test-utils.ts';
 
 beforeEach(setup_storage);
@@ -30,6 +30,25 @@ it('remembers names by default and validates the setting independently of fullsc
   expect(new Settings('test').remember_names).toBe(false);
 });
 
+it('defaults to keeping ten games without writing settings', () => {
+  expect(new Settings('test').game_retention).toBe(10);
+  expect(localStorage.getItem('test-settings')).toBeNull();
+});
+
+it.each([3, 10, 25, 'all'] as const)('persists game retention %s independently', (limit: GameRetention) => {
+  const settings: Settings = new Settings('test');
+  settings.remember_names = false;
+  settings.game_retention = limit;
+  settings.fullscreen = true;
+  expect(new Settings('test').game_retention).toBe(limit);
+  expect(settings.remember_names).toBe(false);
+});
+
+it.each([0, 50, '3', null])('ignores invalid game retention %s', (value: unknown) => {
+  localStorage.setItem('test-settings', JSON.stringify({ schema_version: 1, game_retention: value }));
+  expect(new Settings('test').game_retention).toBe(10);
+});
+
 it('ignores a malformed field and preserves other fields on update', () => {
   localStorage.setItem('test-settings', JSON.stringify({ schema_version: 1, fullscreen: 'false', other: { value: 42 } }));
   const settings: Settings = new Settings('test');
@@ -55,7 +74,9 @@ it('protects a newer schema even when it appears after the initial read', () => 
   localStorage.setItem('test-settings', newer);
   expect(settings.fullscreen).toBeUndefined();
   settings.fullscreen = true;
+  settings.game_retention = 'all';
   expect(settings.fullscreen).toBe(true);
+  expect(settings.game_retention).toBe('all');
   expect(localStorage.getItem('test-settings')).toBe(newer);
 });
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
+export type GameRetention = 3 | 10 | 25 | 'all';
+
 const schema_version: number = 1;
 
 function parse(json: string | null): unknown {
@@ -14,7 +16,7 @@ function parse(json: string | null): unknown {
 export class Settings {
   private readonly key: string;
   private readonly legacy_fullscreen: string;
-  private unsaved: { fullscreen?: boolean, remember_names?: boolean } = {};
+  private unsaved: { fullscreen?: boolean, remember_names?: boolean, game_retention?: GameRetention } = {};
 
   constructor(saveprefix: string) {
     this.key = `${saveprefix}-settings`;
@@ -55,6 +57,16 @@ export class Settings {
     } catch {
       // Keep using the requested settings for this session.
     }
+  }
+
+  get game_retention(): GameRetention {
+    const value: unknown = this.unsaved.game_retention ?? this.read()?.game_retention;
+    return value === 3 || value === 25 || value === 'all' ? value : 10;
+  }
+
+  set game_retention(limit: GameRetention) {
+    this.unsaved.game_retention = limit;
+    this.save();
   }
 
   get remember_names(): boolean {
