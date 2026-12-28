@@ -317,7 +317,7 @@
     {:else if ui_page === 'saves'}
       <SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
     {:else if ui_page === 'settings'}
-      <SettingsPage {settings} on_remember_names_change={() => options.reload()} />
+      <SettingsPage {settings} {options} />
     {:else if ui_page === 'about'}
       <About />
     {/if}
