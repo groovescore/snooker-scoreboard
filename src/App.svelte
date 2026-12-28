@@ -2,6 +2,7 @@
 <!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
   import { Fullscreen } from './lib/Fullscreen.ts';
+  import AppShell, { type ShellPage } from './lib/AppShell.svelte';
   import StartPage from './lib/StartPage.svelte';
   import SavedGames from './lib/SavedGames.svelte';
   import Ball from './lib/Ball.svelte';
@@ -40,19 +41,17 @@
   })
 
   // ui pages
-  const UiPage = {
-    START: 0,
-    PLAY: 1,
-    EDIT: 2,
-    SAVED_GAMES: 3,
-  };
+  type UiPage = ShellPage | 'play' | 'edit';
+  let ui_page: UiPage = $state('setup');
 
-  let ui_page = $state(UiPage.START);
-  const in_game: boolean = $derived(ui_page === UiPage.PLAY || ui_page === UiPage.EDIT);
+  function is_shell_page(page: UiPage): page is ShellPage {
+    return page !== 'play' && page !== 'edit';
+  }
 
-  function ui_goto_saved_games(): void {
-    savegame.reload();
-    ui_page = UiPage.SAVED_GAMES;
+  function ui_navigate(page: ShellPage): void {
+    if (page === 'saves')
+      savegame.reload();
+    ui_page = page;
   }
 
   function ui_load_game(save_game: SaveGameId): void {
@@ -69,7 +68,7 @@
 
     options.save();
 
-    ui_page = UiPage.PLAY;
+    ui_page = 'play';
   }
 
   function ui_new_game(): void {
@@ -83,22 +82,22 @@
 
     options.save();
 
-    ui_page = UiPage.PLAY;
+    ui_page = 'play';
   }
 
   function ui_goto_start_page(): void {
     options.reload();
     savegame.reload();
 
-    ui_page = UiPage.START;
+    ui_page = 'setup';
   }
 
   function ui_goto_play_page(): void {
-    ui_page = UiPage.PLAY;
+    ui_page = 'play';
   }
 
   function ui_goto_edit_page(): void {
-    ui_page = UiPage.EDIT;
+    ui_page = 'edit';
   }
 
   // ui actions, each need to handle undo
@@ -119,7 +118,7 @@
 
     game.new_frame();
 
-    ui_page = UiPage.PLAY;
+    ui_page = 'play';
   }
 
   function id_to_pos_style(id: number): string {
@@ -168,13 +167,13 @@
     if (ui_close_dialogs())
       return;
 
-    if (!in_game)
+    if (is_shell_page(ui_page))
       return;
 
     if (import.meta.env.DEV)
       console.log(`key "${event.key}"`);
 
-    if (ui_page == UiPage.EDIT) {
+    if (ui_page === 'edit') {
       switch (event.key) {
 	// keys specific to edit page
       case 'Escape':
@@ -297,17 +296,23 @@
   </div>
 {/snippet}
 
+{#if is_shell_page(ui_page)}
+  <AppShell page={ui_page} on_navigate={ui_navigate}>
+    {#if ui_page === 'setup'}
+      <div class='scoreboard'>
+	<StartPage {options} can_new_game={new_game_slot !== undefined} on_new_game={ui_new_game} />
+      </div>
+    {:else if ui_page === 'saves'}
+      <div class='scoreboard'>
+	<SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
+      </div>
+    {:else}
+      <p class='placeholder'>Coming soon</p>
+    {/if}
+  </AppShell>
+{:else}
 <main class="scoreboard">
-  {#if ui_page == UiPage.START}
-
-    <StartPage {options} can_new_game={new_game_slot !== undefined} on_new_game={ui_new_game} />
-    <button class='navigation' onclick={ui_goto_saved_games}>Saved games</button>
-
-  {:else if ui_page === UiPage.SAVED_GAMES}
-    <SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
-    <button class='navigation' onclick={() => ui_page = UiPage.START}>Back</button>
-
-  {:else if ui_page == UiPage.PLAY}
+  {#if ui_page === 'play'}
     <div class='grid-container'>
       <div class='score-card middle' onclick={ui_show_menu}>
 	<div>{ live_update(game.state.get_frame_time()) }</div>
@@ -459,7 +464,6 @@
 
   {/if}
 
-{#if in_game}
   <Dialog bind:show={show_menu}>
     <div class='dialog'>
       <div class='menu'>
@@ -523,12 +527,11 @@
       </div>
     </div>
   </Dialog>
+</main>
 {/if}
 
-</main>
-
 <style>
-  :root:has(.scoreboard) {
+  :root:has(main.scoreboard) {
     background: black;
   }
 
@@ -541,11 +544,15 @@
     text-transform: uppercase;
   }
 
-  .navigation {
-    margin-top: 2vmin;
-    min-height: 48px;
-    padding: 0.5em 1.5em;
-    font-size: 1.125rem;
+  /* Keep the old setup and save cards at their original viewport scale. */
+  div.scoreboard {
+    margin: 0 8px;
+    line-height: normal;
+  }
+
+  .placeholder {
+    width: var(--content-width);
+    margin: auto;
   }
 
   .menu {
