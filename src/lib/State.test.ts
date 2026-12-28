@@ -60,4 +60,68 @@ it.each([
   expect(player.points).toBe(maximum);
   expect(player.frame_high_break).toBe(maximum);
   expect(state.is_frame_winner(player.pid)).toBe(true);
+  expect(state.can_new_frame()).toBe(true);
+});
+
+it('awards foul points and a free red without removing a red', () => {
+  const state = new State(new_options());
+  const opponent = state.other_player();
+
+  state.commit_foul(5);
+  expect(state.current_player()).toBe(opponent);
+  expect(opponent.points).toBe(5);
+  expect(state.free_ball_value()).toBe(1);
+
+  state.pot_free_ball();
+  expect(state.num_reds()).toBe(15);
+  expect(state.can_pot_free_ball()).toBe(false);
+  expect(state.can_pot_ball(7)).toBe(true);
+  state.pot_ball(7);
+  expect(opponent.points).toBe(13);
+  expect(opponent.cur_break).toBe(8);
+});
+
+it('re-spots a tied final black and ends the frame on a foul', () => {
+  const state = new State(new_options());
+  const balls = state.num_balls(0);
+  for (let i = 1; i < balls; i++)
+    state.minus_balls();
+  state.player_edit_points(1, 7);
+
+  state.pot_ball(7);
+  expect(state.respot_black).toBe(true);
+  expect(state.num_points()).toBe(7);
+  expect(state.can_new_frame()).toBe(false);
+
+  const winner = state.other_player();
+  state.commit_foul(7);
+  expect(winner.points).toBe(14);
+  expect(state.is_frame_winner(winner.pid)).toBe(true);
+  expect(state.can_new_frame()).toBe(true);
+});
+
+it('alternates break-offs and ends a best of three after two wins', () => {
+  const options = new_options();
+  options.num_frames = 3;
+  const state = new State(options);
+  const player = state.current_player();
+
+  state.pot_ball(1);
+  state.end_frame();
+  expect(state.is_game_winner(player.pid)).toBe(false);
+  expect(state.can_new_frame()).toBe(true);
+
+  state.new_frame();
+  expect(state.is_current_player(1)).toBe(true);
+  expect(state.num_reds()).toBe(15);
+  expect(player.points).toBe(0);
+  expect(player.frame_wins).toBe(1);
+  expect(player.frame_high_break).toBe(0);
+  expect(player.game_high_break).toBe(1);
+
+  state.commit_foul(4);
+  state.end_frame();
+  expect(player.frame_wins).toBe(2);
+  expect(state.is_game_winner(player.pid)).toBe(true);
+  expect(state.can_new_frame()).toBe(false);
 });
