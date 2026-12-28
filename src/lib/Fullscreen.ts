@@ -19,6 +19,7 @@ declare global {
 export class Fullscreen {
   private _elem: Element;
   private _savename: string;
+  private _unsaved: boolean | undefined;
 
   constructor(elem: Element, saveprefix: string) {
     this._elem = elem;
@@ -54,32 +55,38 @@ export class Fullscreen {
     }
   }
 
-  private _save(enable: boolean): void {
+  get preference(): boolean | undefined {
+    if (this._unsaved !== undefined)
+      return this._unsaved;
+
+    try {
+      const json: string | null = localStorage.getItem(this._savename);
+      const enable: unknown = json === null ? undefined : JSON.parse(json);
+      return typeof enable === 'boolean' ? enable : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  set preference(enable: boolean) {
     try {
       localStorage.setItem(this._savename, JSON.stringify(enable));
+      this._unsaved = undefined;
     } catch {
-      // Fullscreen works without a saved preference.
+      this._unsaved = enable;
     }
   }
 
   load(): void {
-    try {
-      const json: string | null = localStorage.getItem(this._savename);
-      if (json === null)
-        return;
-
-      const enable: unknown = JSON.parse(json);
-      if (typeof enable === 'boolean' && enable !== this._enabled())
-        void this._set(enable);
-    } catch {
-      // Leave the current mode unchanged if the preference is unreadable.
-    }
+    const enable: boolean | undefined = this.preference;
+    if (enable !== undefined && enable !== this._enabled())
+      void this._set(enable);
   }
 
   toggle(): void {
     const enable: boolean = !this._enabled();
 
     void this._set(enable);
-    this._save(enable);
+    this.preference = enable;
   }
 }
