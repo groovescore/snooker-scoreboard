@@ -38,7 +38,7 @@ export class Options {
   }
 
   reload(): void {
-    let names: SavedName[] = this._load();
+    let names: SavedName[] | null = this._load();
 
     if (names) {
       this.names = names;
@@ -52,25 +52,37 @@ export class Options {
   }
 
   // load names from local storage
-  private _load(): SavedName[] {
-    let names_json = localStorage.getItem(this._savename);
-    if (!names_json)
-      return null;
-
+  private _load(): SavedName[] | null {
     try {
-      let names = JSON.parse(names_json);
+      const json: string | null = localStorage.getItem(this._savename);
+      if (!json)
+        return null;
 
-      if (!Array.isArray(names) || names.length != this._num_players)
-	return null;
+      const data: unknown = JSON.parse(json);
+      if (!Array.isArray(data) || data.length !== this._num_players)
+        return null;
 
+      const names: SavedName[] = [];
+      for (let id: number = 0; id < data.length; id++) {
+        const entry: unknown = data[id];
+        if (typeof entry !== 'object' || entry === null ||
+            !('id' in entry) || entry.id !== id ||
+            !('name' in entry) || typeof entry.name !== 'string')
+          return null;
+        names.push({ id, name: entry.name });
+      }
       return names;
-    } catch (e) {
+    } catch {
       return null;
     }
   }
 
   save(): void {
-    localStorage.setItem(this._savename, JSON.stringify(this.names));
+    try {
+      localStorage.setItem(this._savename, JSON.stringify(this.names));
+    } catch {
+      // Remembering names is optional and must not prevent play.
+    }
   }
 
   get randomize(): boolean {
