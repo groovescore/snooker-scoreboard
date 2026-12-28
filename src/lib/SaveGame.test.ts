@@ -171,7 +171,7 @@ it('offers no new game slot when all three saves require a newer app', () => {
   expect(saves.new_game_slot()).toBeUndefined();
 });
 
-it('prefers empty slots, then corrupt slots, then the oldest supported game', () => {
+it('prefers empty slots, then corrupt slots, then the least recently modified supported game', () => {
   newer_save(0);
   localStorage.setItem('groovescore-game-2', '{');
   const saves: SaveGame = new SaveGame('groovescore');
@@ -186,7 +186,8 @@ it('prefers empty slots, then corrupt slots, then the oldest supported game', ()
     game: { options: { num_reds: 10, num_frames: 3 }, undo_stack: JSON.parse(v020), undo_index: 1 },
   }));
   saves.reload();
-  expect(saves.new_game_slot()).toBe(2);
+  expect(saves.saved_games.map(({ slot }) => slot)).toEqual([2, 1, 0]);
+  expect(saves.new_game_slot()).toBe(1);
 });
 
 it('does not treat a storage access failure as a corrupt save', () => {
