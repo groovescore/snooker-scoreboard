@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
+
+import { vi } from 'vitest';
+import { Options } from './Options.svelte.ts';
+
+// Give each test its own browser storage, including the saved player names.
+export function setup_storage() {
+  const data = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+  });
+
+  return () => { vi.unstubAllGlobals(); };
+}
+
+export function new_options() {
+  const options = new Options('test', 2);
+  options.first_to_break = 0;
+  return options;
+}
