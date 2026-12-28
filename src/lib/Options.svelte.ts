@@ -14,14 +14,13 @@ export class Options {
   private _savename: string;
   private _num_players: number;
 
-  readonly mode_min: number = 0;
-  readonly mode_max: number = modes.length - 1;
-  mode: number = $state(this.mode_max);
+  readonly red_counts: readonly number[] = modes;
+  mode: number = $state(modes.length - 1);
 
   num_reds: number = $derived(modes[this.mode]);
   num_frames: number = $state(-1);
 
-  private readonly RANDOM_FIRST_TO_BREAK: number;
+  readonly RANDOM_FIRST_TO_BREAK: number;
   first_to_break: number = $state(0);
 
   constructor(saveprefix: string, num_players: number) {
