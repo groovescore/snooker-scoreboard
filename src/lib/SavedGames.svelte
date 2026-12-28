@@ -52,11 +52,6 @@
 	    <span>Modified {modified(save)}</span>
 	  {/if}
 	</span>
-	{#if save.status === 'ready'}
-	  <svg viewBox='0 0 24 24' stroke='currentColor' stroke-width='2' fill='none' aria-hidden='true'>
-	    <path d='M9 6l6 6-6 6' />
-	  </svg>
-	{/if}
       </button>
       {#if save.key === active_key}
 	<span class='active'>Active</span>
@@ -109,8 +104,6 @@
   .load {
     flex: 1;
     min-width: 0;
-    justify-content: space-between;
-    gap: 12px;
     text-align: left;
     color: inherit;
     border-radius: inherit;
@@ -146,11 +139,8 @@
     width: 1.3em;
   }
 
-  .load svg, .active {
-    color: var(--accent);
-  }
-
   .active {
+    color: var(--accent);
     margin-right: 12px;
     padding: 5px 10px;
     border-radius: 20px;
@@ -173,11 +163,5 @@
 
   .delete:hover {
     background: #fff1f2;
-  }
-
-  @media (max-width: 480px) {
-    .load svg {
-      display: none;
-    }
   }
 </style>
