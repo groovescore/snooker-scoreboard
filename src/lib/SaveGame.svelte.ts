@@ -38,6 +38,10 @@ function uuid(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+export function can_remove(save: SaveGameId, active_key: string | undefined): boolean {
+  return save.key !== active_key && (save.status === 'ready' || save.status === 'corrupt');
+}
+
 export class SaveGame {
   saved_games: SaveGameId[] = $state([]);
   unavailable: boolean = $state(false);
@@ -115,9 +119,25 @@ export class SaveGame {
   }
 
   remove(save: SaveGameId, active_key: string | undefined): boolean {
-    if (save.key === active_key || !this.saved_games.includes(save))
+    if (!can_remove(save, active_key) || !this.saved_games.includes(save))
       return false;
 
+    const removed: boolean = SaveGame.remove_if_unchanged(save);
+    this.reload();
+    return removed;
+  }
+
+  remove_all(active_key: string | undefined): string[] {
+    const removed: string[] = [];
+    for (const save of this.saved_games) {
+      if (can_remove(save, active_key) && SaveGame.remove_if_unchanged(save))
+        removed.push(save.key);
+    }
+    this.reload();
+    return removed;
+  }
+
+  private static remove_if_unchanged(save: SaveGameId): boolean {
     try {
       // Another build may have updated the save while the list was open.
       const current: SaveResult = SaveGame.read(save.key);
@@ -133,8 +153,6 @@ export class SaveGame {
       return true;
     } catch {
       return false;
-    } finally {
-      this.reload();
     }
   }
 
