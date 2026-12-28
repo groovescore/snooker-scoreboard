@@ -1,21 +1,21 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
-  import type { Fullscreen } from './Fullscreen.ts';
+  import type { Settings } from './Settings.ts';
 
   interface Props {
-    fullscreen: Fullscreen;
+    settings: Settings;
   }
 
-  let { fullscreen }: Props = $props();
+  let { settings }: Props = $props();
 </script>
 
 <section>
   <h2>Display</h2>
   <label>
     Fullscreen during play
-    <input type='checkbox' checked={fullscreen.preference ?? false}
-	   onchange={(event) => fullscreen.preference = event.currentTarget.checked} />
+    <input type='checkbox' checked={settings.fullscreen ?? false}
+	   onchange={(event) => settings.fullscreen = event.currentTarget.checked} />
   </label>
 </section>
 
