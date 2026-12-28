@@ -81,10 +81,11 @@ export class Options {
   }
 
   valid_name(sn: SavedName): boolean {
-    if (!sn.name)
+    const key: string = sn.name.trim().toUpperCase();
+    if (!key)
       return false;
 
-    let dupes = this.names.filter((x) => x.name.toUpperCase() === sn.name.toUpperCase());
+    const dupes: SavedName[] = this.names.filter((player: SavedName) => player.name.trim().toUpperCase() === key);
 
     return dupes.length === 1;
   }
