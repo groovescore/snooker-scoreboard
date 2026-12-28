@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Options } from './Options.svelte.ts';
 import { State, type SavedState } from './State.ts';
 import { new_options, setup_storage } from './test-utils.ts';
@@ -89,6 +89,25 @@ it.each([
   expect(player.frame_high_break).toBe(maximum);
   expect(state.is_frame_winner(player.pid)).toBe(true);
   expect(state.can_new_frame()).toBe(true);
+});
+
+it('counts a free ball as a separate shot in the incoming player’s average', () => {
+  vi.useFakeTimers();
+  try {
+    const state: State = new State(new_options());
+    state.commit_foul(4);
+    vi.advanceTimersByTime(3000);
+    state.pot_free_ball();
+    expect(state.current_player().snapshot()._frame_shots).toBe(1);
+    expect(state.current_player().frame_shot_time).toBe('00:03');
+
+    vi.advanceTimersByTime(5000);
+    state.pot_ball(7);
+    expect(state.current_player().snapshot()._frame_shots).toBe(2);
+    expect(state.current_player().frame_shot_time).toBe('00:04');
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('awards foul points and a free red without removing a red', () => {
