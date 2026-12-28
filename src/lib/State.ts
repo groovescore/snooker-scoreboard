@@ -399,7 +399,7 @@ export class State {
   }
 
   can_pot_free_ball(): boolean {
-    if (this._is_frame_over() || this.respot_black)
+    if (this._is_frame_over() || this.respot_black || this._num_balls === 0)
       return false;
 
     return this.foul;

@@ -109,6 +109,17 @@ it('awards foul points and a free red without removing a red', () => {
   expect(opponent.cur_break).toBe(8);
 });
 
+it('disallows a free ball after manually removing all remaining balls', () => {
+  const state: State = new State(new_options());
+  state.commit_foul(4);
+  while (state.can_minus_balls())
+    state.minus_balls();
+
+  expect(state.num_balls(0)).toBe(0);
+  expect(state.can_pot_free_ball()).toBe(false);
+  expect(state.free_ball_value()).toBe(0);
+});
+
 it('re-spots a tied final black and ends the frame on a foul', () => {
   const state = new State(new_options());
   const balls = state.num_balls(0);
