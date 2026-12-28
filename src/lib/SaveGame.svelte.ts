@@ -72,7 +72,7 @@ export class SaveGame {
     return undefined;
   }
 
-  static save({ created_at, undo_stack, undo_index }: LoadedGame, slot: number): void {
+  static save({ created_at, undo_stack, undo_index }: LoadedGame, slot: number): boolean {
     const save: SavedGame = {
       schema_version,
       app_version: version,
@@ -83,7 +83,13 @@ export class SaveGame {
         undo_index,
       },
     };
-    localStorage.setItem(`${this.prefix}-game-${slot}`, JSON.stringify(save));
+    const json: string = JSON.stringify(save);
+    try {
+      localStorage.setItem(`${this.prefix}-game-${slot}`, json);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   static load(slot: number): LoadedGame | null {

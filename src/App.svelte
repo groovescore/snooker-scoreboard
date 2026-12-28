@@ -289,6 +289,16 @@
 
 <svelte:window onkeydown={ui_key_down} />
 
+{#snippet points_label()}
+  <div>
+    Points
+    <div>(Remaining {game.state.num_points()})</div>
+    {#if game.save_failed}
+      <div class='highlight' role='alert'>Game not saved</div>
+    {/if}
+  </div>
+{/snippet}
+
 <main>
   {#if ui_page == UiPage.START}
 
@@ -361,10 +371,7 @@
       <div class='score-card middle' onclick={ui_show_menu}>
 	<div>{ live_update(game.state.get_frame_time()) }</div>
 	<div>Frames ({game.state.max_frames ? game.state.max_frames : game.state.num_frames})</div>
-	<div>
-	  Points
-	  <div>(Remaining {game.state.num_points()})</div>
-	</div>
+	{@render points_label()}
 	<div>Break</div>
 	{#if game.state.respot_black}
 	  <div class='highlight'>re-spot black</div>
@@ -442,10 +449,7 @@
       <div class='score-card middle' onclick={ui_goto_play_page}>
 	<div>{ live_update(game.state.get_frame_time()) }</div>
 	<div>Frames ({game.state.max_frames ? game.state.max_frames : game.state.num_frames})</div>
-	<div>
-	  Points
-	  <div>(Remaining {game.state.num_points()})</div>
-	</div>
+	{@render points_label()}
 	<div>Break</div>
 	<div></div>
 	<div title='Shortcut: [ESC]' class='card-button'>Continue play</div>
