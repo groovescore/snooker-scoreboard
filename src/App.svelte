@@ -19,7 +19,8 @@
 
   const saveprefix: string = 'groovescore';
 
-  const options: Options = $state(new Options(saveprefix, 2));
+  const settings: Settings = new Settings(saveprefix);
+  const options: Options = $state(new Options(saveprefix, 2, settings));
 
   const savegame: SaveGame = $state(new SaveGame(saveprefix));
   let new_game_slot: number | undefined = $derived(options.can_new_game() ? savegame.new_game_slot() : undefined);
@@ -28,7 +29,6 @@
   const recent_game: SaveGameId | undefined = savegame.recent_game(Date.now());
   const can_resume: boolean = $derived(game.active || recent_game !== undefined);
 
-  const settings: Settings = new Settings(saveprefix);
   const fullscreen: Fullscreen = new Fullscreen(document.documentElement, settings);
 
   function ui_toggle_fullscreen() {
@@ -80,8 +80,6 @@
 
     // Note: Fullscreen can only be entered via user interaction
     fullscreen.load();
-
-    options.save();
 
     ui_page = 'play';
   }
@@ -319,7 +317,7 @@
     {:else if ui_page === 'saves'}
       <SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
     {:else if ui_page === 'settings'}
-      <SettingsPage {settings} />
+      <SettingsPage {settings} on_remember_names_change={() => options.reload()} />
     {:else if ui_page === 'about'}
       <About />
     {/if}
