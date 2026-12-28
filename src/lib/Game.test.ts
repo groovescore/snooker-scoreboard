@@ -21,6 +21,34 @@ function new_game() {
   return { game, slot };
 }
 
+it('preserves the selected snapshot and redo history across reloads', () => {
+  const { game, slot }: { game: Game, slot: number } = new_game();
+  game.pot_ball(1);
+  game.pot_ball(7);
+  game.undo();
+
+  const loaded: Game = new Game();
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.current_player().points).toBe(1);
+  expect(loaded.can_undo).toBe(true);
+  expect(loaded.can_redo).toBe(true);
+
+  loaded.undo();
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.current_player().points).toBe(0);
+  expect(loaded.can_undo).toBe(false);
+
+  loaded.redo();
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.current_player().points).toBe(1);
+  expect(loaded.can_redo).toBe(true);
+
+  loaded.redo();
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.current_player().points).toBe(8);
+  expect(loaded.can_redo).toBe(false);
+});
+
 it('stores immutable game options and version metadata once per game', () => {
   const { game, slot }: { game: Game, slot: number } = new_game();
   const setup: Options = new_options();
