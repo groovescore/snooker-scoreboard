@@ -3,6 +3,7 @@
 <script lang='ts'>
   import { Fullscreen } from './lib/Fullscreen.ts';
   import StartPage from './lib/StartPage.svelte';
+  import SavedGames from './lib/SavedGames.svelte';
   import Ball from './lib/Ball.svelte';
   import Break from './lib/Break.svelte';
   import Dialog from './lib/Dialog.svelte';
@@ -43,9 +44,16 @@
     START: 0,
     PLAY: 1,
     EDIT: 2,
+    SAVED_GAMES: 3,
   };
 
   let ui_page = $state(UiPage.START);
+  const in_game: boolean = $derived(ui_page === UiPage.PLAY || ui_page === UiPage.EDIT);
+
+  function ui_goto_saved_games(): void {
+    savegame.reload();
+    ui_page = UiPage.SAVED_GAMES;
+  }
 
   function ui_load_game(save_game: SaveGameId): void {
     if (save_game.status !== 'ready')
@@ -160,7 +168,7 @@
     if (ui_close_dialogs())
       return;
 
-    if (ui_page == UiPage.START)
+    if (!in_game)
       return;
 
     if (import.meta.env.DEV)
@@ -292,9 +300,12 @@
 <main class="scoreboard">
   {#if ui_page == UiPage.START}
 
-    <StartPage {options} saved_games={savegame.saved_games}
-	       can_new_game={new_game_slot !== undefined}
-	       on_new_game={ui_new_game} on_load_game={ui_load_game} />
+    <StartPage {options} can_new_game={new_game_slot !== undefined} on_new_game={ui_new_game} />
+    <button class='navigation' onclick={ui_goto_saved_games}>Saved games</button>
+
+  {:else if ui_page === UiPage.SAVED_GAMES}
+    <SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
+    <button class='navigation' onclick={() => ui_page = UiPage.START}>Back</button>
 
   {:else if ui_page == UiPage.PLAY}
     <div class='grid-container'>
@@ -448,7 +459,7 @@
 
   {/if}
 
-{#if ui_page != UiPage.START}
+{#if in_game}
   <Dialog bind:show={show_menu}>
     <div class='dialog'>
       <div class='menu'>
@@ -528,6 +539,13 @@
     font-size: 2vw;
     text-align: center;
     text-transform: uppercase;
+  }
+
+  .navigation {
+    margin-top: 2vmin;
+    min-height: 48px;
+    padding: 0.5em 1.5em;
+    font-size: 1.125rem;
   }
 
   .menu {
