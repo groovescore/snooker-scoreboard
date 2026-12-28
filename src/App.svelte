@@ -5,6 +5,7 @@
   import AppShell, { type ShellPage } from './lib/AppShell.svelte';
   import StartPage from './lib/StartPage.svelte';
   import SavedGames from './lib/SavedGames.svelte';
+  import About from './lib/About.svelte';
   import Ball from './lib/Ball.svelte';
   import Break from './lib/Break.svelte';
   import Dialog from './lib/Dialog.svelte';
@@ -306,6 +307,8 @@
       <div class='scoreboard'>
 	<SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
       </div>
+    {:else if ui_page === 'about'}
+      <About />
     {:else}
       <p class='placeholder'>Coming soon</p>
     {/if}
