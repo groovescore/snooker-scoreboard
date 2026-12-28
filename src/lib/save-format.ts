@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
+import type { SavedPlayer } from './Player.ts';
 import type { GameOptions, SavedState } from './State.ts';
 
 export const schema_version = 1;
@@ -41,6 +42,38 @@ function integer(value: unknown, max: number = Number.MAX_SAFE_INTEGER): number 
   return value;
 }
 
+function balls(value: unknown): number[] {
+  check(Array.isArray(value) && value.every((n: unknown) =>
+    typeof n === 'number' && Number.isInteger(n) &&
+    ((n >= 1 && n <= 7) || (n >= -7 && n <= -4))));
+  return value;
+}
+
+function read_player(value: unknown, pid: number): SavedPlayer {
+  const p: Record<string, unknown> = record(value);
+  check(p.pid === pid && typeof p.name === 'string');
+  return {
+    pid,
+    name: p.name,
+    frame_wins: integer(p.frame_wins),
+    game_high_break: integer(p.game_high_break),
+    game_balls: integer(p.game_balls),
+    _game_pot_timestamp: integer(p._game_pot_timestamp),
+    points: integer(p.points),
+    frame_high_break: integer(p.frame_high_break),
+    frame_balls: integer(p.frame_balls),
+    _frame_time: integer(p._frame_time),
+    _frame_shots: integer(p._frame_shots),
+    _cur_break: balls(p._cur_break),
+    _last_break: balls(p._last_break),
+  };
+}
+
+function read_state(state: SavedState): SavedState {
+  check(Array.isArray(state.players) && state.players.length === 2);
+  return { ...state, players: state.players.map(read_player) };
+}
+
 function read_options(value: unknown): GameOptions {
   const o: Record<string, unknown> = record(value);
   const num_reds: number = integer(o.num_reds);
@@ -56,7 +89,7 @@ function read_game(value: unknown): SavedGameV1 {
   check(Array.isArray(data.undo_stack) && data.undo_stack.length > 0);
   return {
     options,
-    undo_stack: data.undo_stack,
+    undo_stack: data.undo_stack.map(read_state),
     undo_index: integer(data.undo_index, data.undo_stack.length - 1),
   };
 }
