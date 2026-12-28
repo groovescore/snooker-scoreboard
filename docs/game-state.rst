@@ -12,8 +12,9 @@ pot can end a turn, frame and match. Undo must reverse all of those effects
 together. Copy mutable data, including each player's break arrays, rather
 than sharing it across snapshots.
 
-A new game starts in memory. Scoring, editing, frame changes, undo and redo
-all save the full history and cursor. If a write fails, play continues and
+**Start game** saves the initial position before the first shot. Scoring,
+editing, frame changes, undo and redo save the full history and cursor.
+If a write fails, play continues and
 the scoreboard shows **Game not saved**. The next successful write includes
 the missed actions. See :doc:`save-format`.
 

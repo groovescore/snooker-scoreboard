@@ -133,7 +133,6 @@ export class Game {
     this.undo_index = 0;
     this.created_at = this.state.timestamp;
     this.save_game_slot = slot;
-    this.save_failed = false;
-    // Note: Don't autosave before first shot
+    this.save();
   }
 };
