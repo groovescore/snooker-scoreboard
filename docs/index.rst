@@ -63,7 +63,8 @@ see the `GitHub project page`_.
 
 
 .. toctree::
-   :maxdepth: 1
+   :maxdepth: 2
    :hidden:
 
    Introduction <self>
+   developers
