@@ -21,12 +21,31 @@ function new_game() {
   return { game, slot };
 }
 
-it('keeps a game active before its first save and after match completion', () => {
+it('retries a failed initial save on the first shot', () => {
+  vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('Storage full', 'QuotaExceededError');
+  });
+  const { game, slot }: { game: Game, slot: number } = new_game();
+  expect(game.active).toBe(true);
+  expect(game.save_failed).toBe(true);
+  const loaded: Game = new Game();
+  expect(loaded.load(slot)).toBe(false);
+  expect(loaded.active).toBe(false);
+
+  game.pot_ball(1);
+  expect(game.save_failed).toBe(false);
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.current_player().points).toBe(1);
+});
+
+it('can resume a game before the first shot and after match completion', () => {
   const { game, slot }: { game: Game, slot: number } = new_game();
   const loaded: Game = new Game();
   expect(game.active).toBe(true);
-  expect(loaded.load(slot)).toBe(false);
-  expect(loaded.active).toBe(false);
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.snapshot()).toEqual(game.state.snapshot());
+  expect(loaded.can_undo).toBe(false);
+  expect(loaded.can_redo).toBe(false);
 
   const options: Options = new_options();
   options.num_frames = 1;
