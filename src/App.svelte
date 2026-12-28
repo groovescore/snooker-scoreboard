@@ -3,7 +3,7 @@
 <script lang='ts'>
   import { Fullscreen } from './lib/Fullscreen.ts';
   import AppShell, { type ShellPage } from './lib/AppShell.svelte';
-  import StartPage from './lib/StartPage.svelte';
+  import NewGame from './lib/NewGame.svelte';
   import SavedGames from './lib/SavedGames.svelte';
   import About from './lib/About.svelte';
   import Ball from './lib/Ball.svelte';
@@ -300,9 +300,7 @@
 {#if is_shell_page(ui_page)}
   <AppShell page={ui_page} on_navigate={ui_navigate}>
     {#if ui_page === 'setup'}
-      <div class='scoreboard'>
-	<StartPage {options} can_new_game={new_game_slot !== undefined} on_new_game={ui_new_game} />
-      </div>
+      <NewGame {options} can_new_game={new_game_slot !== undefined} on_new_game={ui_new_game} />
     {:else if ui_page === 'saves'}
       <div class='scoreboard'>
 	<SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
@@ -547,7 +545,7 @@
     text-transform: uppercase;
   }
 
-  /* Keep the old setup and save cards at their original viewport scale. */
+  /* Keep the old save cards at their original viewport scale. */
   div.scoreboard {
     margin: 0 8px;
     line-height: normal;
