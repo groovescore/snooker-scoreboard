@@ -300,7 +300,7 @@
   </div>
 {/snippet}
 
-<main>
+<main class="scoreboard">
   {#if ui_page == UiPage.START}
 
     <div class='grid-container'>
@@ -588,8 +588,11 @@
 </main>
 
 <style>
-  :root {
+  :root:has(.scoreboard) {
     background: black;
+  }
+
+  .scoreboard {
     color: white;
     font-family: sans-serif;
     /* https://css-tricks.com/fitting-text-to-a-container */
