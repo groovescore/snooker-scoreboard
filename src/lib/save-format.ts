@@ -26,25 +26,38 @@ export type SavedGame = SaveHeader & {
   game: SavedGameV1;
 };
 
-type LegacyState = SavedState & {
-  version: string;
-  max_balls: number;
-  max_frames: number;
-};
+function check(valid: boolean): asserts valid {
+  if (!valid)
+    throw new Error('Invalid game save');
+}
+
+function record(value: unknown): Record<string, unknown> {
+  check(typeof value === 'object' && value !== null && !Array.isArray(value));
+  return value as Record<string, unknown>;
+}
+
+function integer(value: unknown, max: number = Number.MAX_SAFE_INTEGER): number {
+  check(typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= max);
+  return value;
+}
+
+function read_options(value: unknown): GameOptions {
+  const o: Record<string, unknown> = record(value);
+  const num_reds: number = integer(o.num_reds);
+  const num_frames: number = integer(o.num_frames, 35);
+  check([6, 10, 15].includes(num_reds));
+  check(num_frames === 0 || num_frames % 2 === 1);
+  return Object.freeze({ num_reds, num_frames });
+}
 
 function read_game(value: unknown): SavedGameV1 {
-  if (typeof value !== 'object' || value === null)
-    throw new Error('Invalid game save');
-
-  const data: Partial<SavedGameV1> = value;
-  if (!data.options || !Array.isArray(data.undo_stack) || !Number.isInteger(data.undo_index) ||
-      data.undo_index < 0 || data.undo_index >= data.undo_stack.length)
-    throw new Error('Invalid game save');
-
+  const data: Record<string, unknown> = record(value);
+  const options: GameOptions = read_options(data.options);
+  check(Array.isArray(data.undo_stack) && data.undo_stack.length > 0);
   return {
-    options: Object.freeze(data.options),
+    options,
     undo_stack: data.undo_stack,
-    undo_index: data.undo_index,
+    undo_index: integer(data.undo_index, data.undo_stack.length - 1),
   };
 }
 
@@ -71,23 +84,17 @@ export function read_save(value: unknown): ParsedSave {
 }
 
 // Legacy saves are bare snapshot arrays. They always resumed at the end.
-export function read_legacy_game(snapshots: unknown): SavedGame {
-  if (!Array.isArray(snapshots) || !snapshots.length)
-    throw new Error('Invalid legacy game save');
-
-  const first: Partial<LegacyState> = snapshots[0];
-  if (!first || !Number.isInteger(first.max_balls) || !Number.isInteger(first.max_frames) ||
-      !Number.isSafeInteger(first.timestamp))
-    throw new Error('Invalid legacy game save');
-
+export function read_legacy_game(value: unknown): SavedGame {
+  check(Array.isArray(value) && value.length > 0);
+  const first: Record<string, unknown> = record(value[0]);
   return {
     schema_version,
-    app_version: first.version ?? '',
-    created_at: first.timestamp,
+    app_version: typeof first.version === 'string' ? first.version : '',
+    created_at: integer(first.timestamp),
     game: read_game({
-      options: { num_reds: first.max_balls - 6, num_frames: first.max_frames },
-      undo_stack: snapshots,
-      undo_index: snapshots.length - 1,
+      options: { num_reds: integer(first.max_balls) - 6, num_frames: first.max_frames },
+      undo_stack: value,
+      undo_index: value.length - 1,
     }),
   };
 }
