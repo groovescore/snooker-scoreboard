@@ -22,6 +22,9 @@ host:
 check:
 	npm run check
 
+test:
+	npm test
+
 install:
 	npm install
 
@@ -33,4 +36,4 @@ build:
 %: Makefile
 	@$(SPHINXBUILD) -M $@ "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
 
-.PHONY: help livehtml run host check install build Makefile
+.PHONY: help livehtml run host check test install build Makefile
