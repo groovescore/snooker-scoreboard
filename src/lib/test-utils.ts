@@ -9,6 +9,8 @@ import { Settings } from './Settings.ts';
 export function setup_storage() {
   const data = new Map<string, string>();
   vi.stubGlobal('localStorage', {
+    get length(): number { return data.size; },
+    key: (index: number) => Array.from(data.keys())[index] ?? null,
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => data.set(key, value),
     removeItem: (key: string) => data.delete(key),

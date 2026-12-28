@@ -5,16 +5,16 @@
   import * as timeutil from './time-util.ts';
 
   interface Props {
-    saved_games: SaveGameId[];
+    saves: SaveGameId[];
+    unavailable: boolean;
     on_load_game: (save_game: SaveGameId) => void;
   }
 
-  let { saved_games, on_load_game }: Props = $props();
-  const saves: SaveGameId[] = $derived(saved_games.filter((save: SaveGameId) => save.status !== 'empty'));
+  let { saves, unavailable, on_load_game }: Props = $props();
 </script>
 
 <div class='saves'>
-  {#each saves as save (save.slot)}
+  {#each saves as save (save.key)}
     <button disabled={save.status !== 'ready'} onclick={() => on_load_game(save)}>
       <span>
 	{#if save.status === 'ready'}
@@ -39,7 +39,7 @@
       {/if}
     </button>
   {:else}
-    <p>No saved games yet.</p>
+    <p>{unavailable ? 'Cannot access saved games' : 'No saved games yet.'}</p>
   {/each}
 </div>
 
