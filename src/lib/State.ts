@@ -218,6 +218,10 @@ export class State {
   end_frame(): void {
     console.assert(this.can_end_frame());
 
+    const player: Player = this.current_player();
+    if (player.cur_break > 0)
+      player.end_turn();
+
     this._end_frame();
   }
 
