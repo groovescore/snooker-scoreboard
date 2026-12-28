@@ -145,6 +145,33 @@ it('restores a playable break and its history from autosave', () => {
   expect(resumed.state.current_player().cur_break).toBe(6);
 });
 
+it('finalizes the closing break when ending a frame manually', () => {
+  const { game, slot }: { game: Game, slot: number } = new_game();
+  game.pot_ball(1);
+  game.pot_ball(7);
+  game.end_frame();
+
+  const loaded: Game = new Game();
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.current_player().last_break).toBe(8);
+  expect(loaded.state.current_player().cur_break).toBe(0);
+
+  loaded.undo();
+  expect(loaded.state.current_player().cur_break).toBe(8);
+  expect(loaded.state.current_player().last_break).toBe(0);
+  loaded.redo();
+  expect(loaded.state.current_player().last_break).toBe(8);
+});
+
+it('keeps the previous break when ending a frame before the next shot', () => {
+  const { game }: { game: Game } = new_game();
+  game.pot_ball(1);
+  game.end_turn();
+  game.end_turn();
+  game.end_frame();
+  expect(game.state.current_player().last_break).toBe(1);
+});
+
 it('undoes and redoes a frame transition without changing earlier scores', () => {
   const { game } = new_game();
   game.pot_ball(1);
