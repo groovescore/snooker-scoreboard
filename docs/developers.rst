@@ -26,4 +26,6 @@ builds and the ``latest.html`` redirect separately.
 .. toctree::
    :maxdepth: 1
 
+   architecture
+   game-state
    save-format
