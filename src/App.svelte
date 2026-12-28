@@ -19,6 +19,7 @@
   const options: Options = $state(new Options(saveprefix, 2));
 
   const savegame: SaveGame = $state(new SaveGame(saveprefix));
+  let new_game_slot: number | undefined = $derived(options.can_new_game() ? savegame.new_game_slot() : undefined);
 
   const game: Game = $state(new Game());
 
@@ -49,13 +50,16 @@
   let ui_page = $state(UiPage.START);
 
   function ui_load_game(save_game: SaveGameId): void {
-    if (!save_game.timestamp)
+    if (save_game.status !== 'ready')
       return;
+
+    if (!game.load(save_game.slot)) {
+      savegame.reload();
+      return;
+    }
 
     // Note: Fullscreen can only be entered via user interaction
     fullscreen.load();
-
-    game.load(save_game.slot);
 
     options.save();
 
@@ -63,13 +67,13 @@
   }
 
   function ui_new_game(): void {
-    if (!options.can_new_game())
+    if (new_game_slot === undefined)
       return;
 
     // Note: Fullscreen can only be entered via user interaction
     fullscreen.load();
 
-    game.new_game(options, savegame.new_game_slot());
+    game.new_game(options, new_game_slot);
 
     options.save();
 
@@ -289,7 +293,7 @@
   {#if ui_page == UiPage.START}
 
     <div class='grid-container'>
-      <div class='name-input-card middle {options.can_new_game() ? "" : "unavailable"}' onclick={ui_new_game}>
+      <div class='name-input-card middle {new_game_slot !== undefined ? "" : "unavailable"}' onclick={ui_new_game}>
 	<div class='info-card-copyright' onclick={(e) => e.stopPropagation()}><a href="https://groovescore.app">&copy; 2022-2025 Jani Nikula<br>License: AGPL 3.0 or later &#x1f517;</a></div>
 	<div>GrooveScore</div>
 	<div>Snooker</div>
@@ -328,29 +332,21 @@
       {/each}
 
       {#each savegame.saved_games as save_game, index (save_game.slot) }
-	<div class='info-card {save_game.timestamp && version == save_game.version ? "" : "unavailable"}' onclick={() => ui_load_game(save_game)}>
+	<div class='info-card {save_game.status === "ready" ? "" : "unavailable"}' onclick={() => ui_load_game(save_game)}>
 	  <div>Game save {index}</div>
 	  <div></div>
-	  {#if save_game.timestamp}
+	  {#if save_game.status === 'ready' || save_game.status === 'newer'}
 	    <div>Started</div>
 	    <div>{timeutil.format_date(save_game.timestamp)}</div>
 	    <div>{timeutil.format_time(save_game.timestamp)}</div>
-	    {#if version != save_game.version}
-	      {#if save_game.version}
-		<div>For version {save_game.version}</div>
-	      {:else}
-		<div>For old version</div>
-	      {/if}
-	    {:else}
-	      <div></div>
-	    {/if}
+	    <div>{save_game.status === 'newer' ? `Version ${save_game.app_version}` : ''}</div>
 	  {:else}
-	    <div></div>
+	    <div>{save_game.status === 'empty' ? '' : 'Cannot read save'}</div>
 	    <div></div>
 	    <div></div>
 	    <div></div>
 	  {/if}
-	  <div class='card-button'>Load game</div>
+	  <div class='card-button'>{save_game.status === 'newer' ? 'Needs newer app' : 'Load game'}</div>
 	</div>
       {/each}
 
