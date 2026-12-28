@@ -23,7 +23,6 @@
   const options: Options = $state(new Options(saveprefix, 2, settings));
 
   const savegame: SaveGame = $state(new SaveGame(saveprefix));
-  let new_game_slot: number | undefined = $derived(options.can_new_game() ? savegame.new_game_slot() : undefined);
 
   const game: Game = $state(new Game());
   const recent_game: SaveGameId | undefined = savegame.recent_game(Date.now());
@@ -62,7 +61,7 @@
 
   function ui_resume_game(): void {
     // Never replace in-memory progress with a potentially older autosave.
-    if (!game.active && (!recent_game || !game.load(recent_game.slot)))
+    if (!game.active && (!recent_game || !game.load(recent_game.key)))
       return;
 
     fullscreen.load();
@@ -73,7 +72,7 @@
     if (save_game.status !== 'ready')
       return;
 
-    if (!game.load(save_game.slot)) {
+    if (!game.load(save_game.key)) {
       savegame.reload();
       return;
     }
@@ -85,13 +84,13 @@
   }
 
   function ui_new_game(): void {
-    if (new_game_slot === undefined)
+    if (!options.can_new_game())
       return;
 
     // Note: Fullscreen can only be entered via user interaction
     fullscreen.load();
 
-    game.new_game(options, new_game_slot);
+    game.new_game(options, settings.game_retention);
 
     options.save();
 
@@ -313,9 +312,9 @@
 {#if is_shell_page(ui_page)}
   <AppShell page={ui_page} on_navigate={ui_navigate} on_resume={can_resume ? ui_resume_game : undefined}>
     {#if ui_page === 'setup'}
-      <NewGame {options} can_new_game={new_game_slot !== undefined} on_new_game={ui_new_game} />
+      <NewGame {options} can_new_game={options.can_new_game()} on_new_game={ui_new_game} />
     {:else if ui_page === 'saves'}
-      <SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
+      <SavedGames saves={savegame.saved_games} unavailable={savegame.unavailable} on_load_game={ui_load_game} />
     {:else if ui_page === 'settings'}
       <SettingsPage {settings} {options} />
     {:else if ui_page === 'about'}

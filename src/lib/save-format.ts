@@ -159,7 +159,7 @@ export function read_save(value: unknown): ParsedSave {
     throw new Error('Invalid save header');
 
   const { app_version, created_at }: Partial<SaveHeader> = data;
-  // Missing or damaged recency metadata must not make a slot replaceable.
+  // Missing or damaged recency metadata must not make a newer save replaceable.
   const modified_at: number = Number.isSafeInteger(data.modified_at) && data.modified_at >= 0
     ? data.modified_at : created_at;
   if (data.schema_version > schema_version)

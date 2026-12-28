@@ -5,8 +5,9 @@ Save format
 ===========
 
 Each game occupies one JSON value in ``localStorage``, keyed by
-``groovescore-game-0`` through ``groovescore-game-2``. Builds served from
-different paths on the same origin share these slots.
+``groovescore-game-<uuid>``. Enumerate storage keys to discover games;
+there is no separate index. Builds served from different paths on the
+same origin share these saves.
 
 Stable header
 -------------
@@ -48,9 +49,10 @@ restoration code and runtime validator together.
 Loading and recovery
 --------------------
 
-Only if the new key is absent, read ``groovescore-save-N``. This legacy
-array has no cursor: select the last snapshot. Write the new format on the
-next autosave and leave the legacy key untouched.
+Also list ``groovescore-save-N`` for N from 0 to 2. This legacy array
+has no cursor: select the last snapshot. On the next autosave, write the
+new format under a fresh UUID. Remove the legacy entry only after a
+successful write and only if the original entry is unchanged.
 
 Validate snapshots independently. A later manual correction can change the
 red count without recording a pot. Do not validate transitions by replaying
@@ -61,7 +63,15 @@ snapshot in each direction and mark the save **Incomplete history**. For
 example, ``A X C D* E X G`` retains ``C D* E`` where ``*`` marks the cursor
 and ``X`` marks corruption. Loading alone never rewrites the save.
 
-List saves by ``modified_at``, most recent first. New games use an empty
-slot first, then a corrupt slot, then the least recently modified supported
-game. Never overwrite newer formats or inaccessible slots. If no slot
-qualifies, disable **New game**.
+List saves by ``modified_at``, most recent first. Never overwrite newer
+formats or inaccessible saves.
+
+Retention
+---------
+
+After a new game's first successful write, keep that game and the most
+recently modified readable games up to the ``game_retention`` limit
+(3, 10 by default, 25 or ``all``). Remove excess games by deleting their
+storage keys, oldest first. Count legacy games like any other readable
+save. Exclude newer, corrupt and inaccessible entries from pruning.
+Loading, migration and subsequent autosaves do not trigger pruning.

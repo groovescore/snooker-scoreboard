@@ -11,57 +11,57 @@ import { new_options, setup_storage } from './test-utils.ts';
 
 beforeEach(setup_storage);
 
-function new_game() {
-  const saves = new SaveGame('test');
-  const slot: number | undefined = saves.new_game_slot();
-  if (slot === undefined)
-    throw new Error('Expected an empty slot');
-  const game = new Game();
-  game.new_game(new_options(), slot);
-  return { game, slot };
+function new_game(options: Options = new_options()): { game: Game, key: string } {
+  const saves: SaveGame = new SaveGame('test');
+  const game: Game = new Game();
+  game.new_game(options, 10);
+  saves.reload();
+  return { game, key: saves.saved_games[0].key };
 }
 
 it('retries a failed initial save on the first shot', () => {
   vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
     throw new DOMException('Storage full', 'QuotaExceededError');
   });
-  const { game, slot }: { game: Game, slot: number } = new_game();
+  const saves: SaveGame = new SaveGame('test');
+  const game: Game = new Game();
+  game.new_game(new_options(), 10);
   expect(game.active).toBe(true);
   expect(game.save_failed).toBe(true);
-  const loaded: Game = new Game();
-  expect(loaded.load(slot)).toBe(false);
-  expect(loaded.active).toBe(false);
+  saves.reload();
+  expect(saves.saved_games).toHaveLength(0);
 
   game.pot_ball(1);
   expect(game.save_failed).toBe(false);
-  expect(loaded.load(slot)).toBe(true);
+  saves.reload();
+  const loaded: Game = new Game();
+  expect(loaded.load(saves.saved_games[0].key)).toBe(true);
   expect(loaded.state.current_player().points).toBe(1);
 });
 
 it('can resume a game before the first shot and after match completion', () => {
-  const { game, slot }: { game: Game, slot: number } = new_game();
+  const options: Options = new_options();
+  options.num_frames = 1;
+  const { game, key } = new_game(options);
   const loaded: Game = new Game();
   expect(game.active).toBe(true);
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.state.snapshot()).toEqual(game.state.snapshot());
   expect(loaded.can_undo).toBe(false);
   expect(loaded.can_redo).toBe(false);
 
-  const options: Options = new_options();
-  options.num_frames = 1;
-  game.new_game(options, slot);
   game.pot_ball(1);
   game.end_frame();
   expect(game.active).toBe(true);
   expect(game.state.is_game_winner(0)).toBe(true);
 
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.active).toBe(true);
   expect(loaded.can_undo).toBe(true);
 });
 
 it('keeps the autosave readable when the clock moves backwards between shots', () => {
-  const { game, slot }: { game: Game, slot: number } = new_game();
+  const { game, key } = new_game();
   vi.useFakeTimers();
   try {
     vi.setSystemTime(2000);
@@ -73,50 +73,49 @@ it('keeps the autosave readable when the clock moves backwards between shots', (
   }
 
   const loaded: Game = new Game();
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.state.current_player().points).toBe(8);
   expect(loaded.state.current_player().snapshot()._frame_time).toBe(0);
 });
 
 it('preserves the selected snapshot and redo history across reloads', () => {
-  const { game, slot }: { game: Game, slot: number } = new_game();
+  const { game, key } = new_game();
   game.pot_ball(1);
   game.pot_ball(7);
   game.undo();
 
   const loaded: Game = new Game();
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.state.current_player().points).toBe(1);
   expect(loaded.can_undo).toBe(true);
   expect(loaded.can_redo).toBe(true);
 
   loaded.undo();
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.state.current_player().points).toBe(0);
   expect(loaded.can_undo).toBe(false);
 
   loaded.redo();
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.state.current_player().points).toBe(1);
   expect(loaded.can_redo).toBe(true);
 
   loaded.redo();
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.state.current_player().points).toBe(8);
   expect(loaded.can_redo).toBe(false);
 });
 
 it('stores immutable game options and version metadata once per game', () => {
-  const { game, slot }: { game: Game, slot: number } = new_game();
   const setup: Options = new_options();
   setup.mode = 0;
   setup.num_frames = 3;
-  game.new_game(setup, slot);
+  const { game, key } = new_game(setup);
   setup.mode = 2;
   setup.num_frames = 5;
   game.pot_ball(1);
 
-  const saved: SavedGame = JSON.parse(localStorage.getItem(`test-game-${slot}`));
+  const saved: SavedGame = JSON.parse(localStorage.getItem(key));
   expect(saved.schema_version).toBe(1);
   expect(saved.app_version).toBe(version);
   expect(saved.created_at).toBe(game.state.timestamp);
@@ -130,9 +129,9 @@ it('stores immutable game options and version metadata once per game', () => {
   }
 
   saved.app_version = '0.1.0';
-  localStorage.setItem(`test-game-${slot}`, JSON.stringify(saved));
+  localStorage.setItem(key, JSON.stringify(saved));
   const loaded: Game = new Game();
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   loaded.end_frame();
   loaded.new_frame();
   expect(loaded.state.max_frames).toBe(3);
@@ -140,7 +139,7 @@ it('stores immutable game options and version metadata once per game', () => {
 });
 
 it('keeps playing after a failed write and retries on the next action', () => {
-  const { game, slot }: { game: Game, slot: number } = new_game();
+  const { game, key } = new_game();
   game.pot_ball(1);
   vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
     throw new DOMException('Storage full', 'QuotaExceededError');
@@ -150,24 +149,24 @@ it('keeps playing after a failed write and retries on the next action', () => {
   expect(game.state.current_player().points).toBe(8);
 
   const loaded: Game = new Game();
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.state.current_player().points).toBe(1);
 
   game.pot_ball(1);
   expect(game.save_failed).toBe(false);
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.state.current_player().points).toBe(9);
   loaded.undo();
   expect(loaded.state.current_player().points).toBe(8);
 });
 
 it('restores a playable break and its history from autosave', () => {
-  const { game, slot } = new_game();
+  const { game, key } = new_game();
   game.pot_ball(1);
   game.pot_ball(7);
 
   const loaded = new Game();
-  loaded.load(slot);
+  loaded.load(key);
   expect(loaded.state.current_player().cur_break).toBe(8);
   expect(loaded.state.num_reds()).toBe(14);
   expect(loaded.can_undo).toBe(true);
@@ -180,17 +179,17 @@ it('restores a playable break and its history from autosave', () => {
   loaded.pot_ball(5);
   expect(loaded.can_redo).toBe(false);
   const resumed = new Game();
-  resumed.load(slot);
+  resumed.load(key);
   expect(resumed.state.current_player().cur_break).toBe(6);
 });
 
 it('shows zero elapsed time for a frame ended before the first shot', () => {
-  const { game, slot }: { game: Game, slot: number } = new_game();
+  const { game, key } = new_game();
   game.edit_points(0, 1);
   game.end_frame();
 
   const loaded: Game = new Game();
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.state.is_frame_winner(0)).toBe(true);
   expect(loaded.state.get_frame_time()).toBe('00:00');
   loaded.undo();
@@ -200,13 +199,13 @@ it('shows zero elapsed time for a frame ended before the first shot', () => {
 });
 
 it('finalizes the closing break when ending a frame manually', () => {
-  const { game, slot }: { game: Game, slot: number } = new_game();
+  const { game, key } = new_game();
   game.pot_ball(1);
   game.pot_ball(7);
   game.end_frame();
 
   const loaded: Game = new Game();
-  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.load(key)).toBe(true);
   expect(loaded.state.current_player().last_break).toBe(8);
   expect(loaded.state.current_player().cur_break).toBe(0);
 

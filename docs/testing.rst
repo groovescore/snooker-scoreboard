@@ -16,7 +16,7 @@ file. Test the scoring rule through ``State`` and the user-visible sequence
 through ``Game`` when history or persistence matters.
 
 For example, to test undo persistence, pot a red and a black, undo, then
-load the slot into a fresh ``Game``. Expect one point and an available redo.
+load the save into a fresh ``Game``. Expect one point and an available redo.
 Playing another shot before reloading would mask a missing save on undo.
 
 Save compatibility
@@ -28,8 +28,8 @@ Save compatibility
 * Keep released saves in ``tests/fixtures/``. Generate fixtures with the
   release's own writer, not the current one: a round trip through today's
   writer and reader can hide a compatibility break.
-* Test malformed data at the :doc:`save-format` boundary and exercise slot
-  selection and recovery through ``SaveGame``.
+* Test malformed data at the :doc:`save-format` boundary and exercise save
+  discovery, retention and recovery through ``SaveGame``.
 
 ``npm run check`` catches type errors that Vitest does not. Neither command
 renders the UI. Check touch, keyboard and layout changes in a browser.
