@@ -23,6 +23,8 @@
   let new_game_slot: number | undefined = $derived(options.can_new_game() ? savegame.new_game_slot() : undefined);
 
   const game: Game = $state(new Game());
+  const recent_game: SaveGameId | undefined = savegame.recent_game(Date.now());
+  const can_resume: boolean = $derived(game.active || recent_game !== undefined);
 
   const fullscreen: Fullscreen = new Fullscreen(document.documentElement, saveprefix);
 
@@ -53,6 +55,15 @@
     if (page === 'saves')
       savegame.reload();
     ui_page = page;
+  }
+
+  function ui_resume_game(): void {
+    // Never replace in-memory progress with a potentially older autosave.
+    if (!game.active && (!recent_game || !game.load(recent_game.slot)))
+      return;
+
+    fullscreen.load();
+    ui_page = 'play';
   }
 
   function ui_load_game(save_game: SaveGameId): void {
@@ -298,7 +309,7 @@
 {/snippet}
 
 {#if is_shell_page(ui_page)}
-  <AppShell page={ui_page} on_navigate={ui_navigate}>
+  <AppShell page={ui_page} on_navigate={ui_navigate} on_resume={can_resume ? ui_resume_game : undefined}>
     {#if ui_page === 'setup'}
       <NewGame {options} can_new_game={new_game_slot !== undefined} on_new_game={ui_new_game} />
     {:else if ui_page === 'saves'}
