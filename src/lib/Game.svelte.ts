@@ -2,34 +2,31 @@
 // SPDX-FileCopyrightText: 2022 Jani Nikula <jani@nikula.org>
 
 import { Options } from './Options.svelte.ts';
-import { SaveGame } from './SaveGame.svelte.ts';
+import { SaveGame, type LoadedGame } from './SaveGame.svelte.ts';
 import { State } from './State.ts';
 
 export class Game {
   private undo_stack: State[] = $state([]);
   private undo_index: number = $state(-1);
-  private save_game_slot: number = $state(0);
+  private save_game_slot: number;
 
   constructor() {
   }
 
   save(): void {
-    SaveGame.save(this.undo_stack, this.save_game_slot);
+    SaveGame.save(this.undo_stack, this.undo_index, this.save_game_slot);
   }
 
-  // FIXME: handle failure to load properly
-  load(slot: number): void {
-    let undo_stack: State[] = [];
+  load(slot: number): boolean {
+    const saved: LoadedGame | null = SaveGame.load(slot);
+    if (!saved)
+      return false;
 
-    undo_stack = SaveGame.load(slot);
-    if (!undo_stack)
-      return;
+    this.undo_stack = saved.undo_stack;
+    this.undo_index = saved.undo_index;
 
-    this.undo_stack = undo_stack;
-    this.undo_index = undo_stack.length - 1;
-
-    // save this in the same slot
     this.save_game_slot = slot;
+    return true;
   }
 
   get state(): State {

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import v010 from '../../tests/fixtures/legacy-v0.1.0.json?raw';
 import v020 from '../../tests/fixtures/legacy-v0.2.0.json?raw';
 import { Game } from './Game.svelte.ts';
 import { SaveGame } from './SaveGame.svelte.ts';
+import { schema_version, type SaveHeader } from './save-format.ts';
 import type { GameOptions } from './State.ts';
 import { setup_storage } from './test-utils.ts';
 
@@ -30,7 +31,8 @@ it.each([
   expect(saves.saved_games[0].timestamp).toBeGreaterThan(0);
 
   const game: Game = new Game();
-  game.load(0);
+  expect(game.load(0)).toBe(true);
+  expect(localStorage.getItem('groovescore-game-0')).toBeNull();
   expect(game.state.max_frames).toBe(frames);
   expect(game.state.num_reds()).toBe(reds - 1);
   expect(game.state.current_player().pid).toBe(player);
@@ -46,4 +48,52 @@ it.each([
   game.redo();
   game.pot_ball(7);
   expect(game.state.current_player().points).toBe(8);
+  expect(localStorage.getItem('groovescore-save-0')).toBe(json);
+  const resumed: Game = new Game();
+  expect(resumed.load(0)).toBe(true);
+  expect(resumed.state.current_player().points).toBe(8);
+});
+
+function newer_save(slot: number): void {
+  const header: SaveHeader = { schema_version: schema_version + 1, app_version: '9.0.0', created_at: 1000 + slot };
+  localStorage.setItem(`groovescore-game-${slot}`, JSON.stringify({ ...header, game: { unknown: true } }));
+}
+
+it('lists newer saves by header without interpreting the payload or falling back', () => {
+  localStorage.setItem('groovescore-save-2', v020);
+  newer_save(2);
+  const saves: SaveGame = new SaveGame('groovescore');
+  expect(saves.saved_games[0]).toEqual({ slot: 2, status: 'newer', timestamp: 1002, app_version: '9.0.0' });
+  expect(new Game().load(2)).toBe(false);
+  expect(saves.new_game_slot()).not.toBe(2);
+});
+
+it('offers no new game slot when all three saves require a newer app', () => {
+  [0, 1, 2].forEach(newer_save);
+  const saves: SaveGame = new SaveGame('groovescore');
+  expect(saves.new_game_slot()).toBeUndefined();
+});
+
+it('prefers empty slots, then corrupt slots, then the oldest supported game', () => {
+  newer_save(0);
+  localStorage.setItem('groovescore-game-2', '{');
+  const saves: SaveGame = new SaveGame('groovescore');
+  expect(saves.new_game_slot()).toBe(1);
+
+  localStorage.setItem('groovescore-save-1', v010);
+  saves.reload();
+  expect(saves.new_game_slot()).toBe(2);
+
+  localStorage.setItem('groovescore-game-2', JSON.stringify({
+    schema_version, app_version: '0.2.0', created_at: 2000,
+    game: { options: { num_reds: 10, num_frames: 3 }, undo_stack: JSON.parse(v020), undo_index: 1 },
+  }));
+  saves.reload();
+  expect(saves.new_game_slot()).toBe(2);
+});
+
+it('does not treat a storage access failure as a corrupt save', () => {
+  vi.spyOn(localStorage, 'getItem').mockImplementation(() => { throw new Error('Access denied'); });
+  const saves: SaveGame = new SaveGame('groovescore');
+  expect(saves.new_game_slot()).toBeUndefined();
 });

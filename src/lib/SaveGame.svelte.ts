@@ -1,78 +1,96 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2024 Jani Nikula <jani@nikula.org>
 
-import { State, type GameOptions, type SavedState } from './State.ts';
+import { version } from '../../package.json';
+import { State, type SavedState } from './State.ts';
+import { read_save, read_legacy_game, schema_version, type ParsedSave, type SavedGame } from './save-format.ts';
+
+type SaveResult = ParsedSave | { status: 'empty' | 'corrupt' | 'unavailable' };
 
 export type SaveGameId = {
   slot: number;
+  status: SaveResult['status'];
   timestamp: number;
-  version: string;
+  app_version?: string;
 };
+
+export type LoadedGame = { undo_stack: State[], undo_index: number };
 
 export class SaveGame {
   saved_games: SaveGameId[] = $state();
-  private static _savename: string;
+  private static prefix: string;
 
-  // Note: saveprefix is stored in a static class variable!
   constructor(saveprefix: string) {
-    SaveGame._savename = `${saveprefix}-save`;
+    SaveGame.prefix = saveprefix;
     this.reload();
   }
 
-  private _read_saved_games(): SaveGameId[] {
-    let saved: SaveGameId[] = [];
-
-    for (let slot of [0,1,2]) {
-      let timestamp: number = 0;
-      let version: string = "";
-      let json: string = localStorage.getItem(SaveGame.save_game_name(slot));
-
-      if (json) {
-	let source = JSON.parse(json);
-	timestamp = source[0].timestamp; // first frame start time
-	version = source[0].version;
-      }
-
-      saved.push({ slot: slot, timestamp: timestamp, version: version });
+  private static read(slot: number): SaveResult {
+    let json: string | null;
+    let legacy: boolean;
+    try {
+      json = localStorage.getItem(`${this.prefix}-game-${slot}`);
+      // Never fall back to a stale legacy save if the new key exists.
+      legacy = json === null;
+      if (legacy)
+        json = localStorage.getItem(`${this.prefix}-save-${slot}`);
+    } catch {
+      return { status: 'unavailable' };
     }
+    if (json === null)
+      return { status: 'empty' };
 
-    // newest to oldest, with unused (timestamp 0) being oldest
-    saved.sort((s1: SaveGameId, s2: SaveGameId) => s2.timestamp - s1.timestamp);
-
-    return saved;
+    try {
+      const data: unknown = JSON.parse(json);
+      if (legacy)
+        return { status: 'ready', save: read_legacy_game(data) };
+      return read_save(data);
+    } catch {
+      return { status: 'corrupt' };
+    }
   }
 
   reload(): void {
-    this.saved_games = this._read_saved_games();
+    this.saved_games = [0, 1, 2].map((slot: number): SaveGameId => {
+      const result: SaveResult = SaveGame.read(slot);
+      if ('save' in result)
+        return { slot, status: result.status, timestamp: result.save.created_at, app_version: result.save.app_version };
+      return { slot, status: result.status, timestamp: 0 };
+    }).sort((a: SaveGameId, b: SaveGameId) => b.timestamp - a.timestamp);
   }
 
-  new_game_slot(): number {
-    // save new game in the oldest slot
-    return this.saved_games[this.saved_games.length - 1].slot;
+  new_game_slot(): number | undefined {
+    // Never replace a newer save or assume an inaccessible slot is empty.
+    for (const status of ['empty', 'corrupt', 'ready']) {
+      const oldest: SaveGameId | undefined = this.saved_games.filter((s: SaveGameId) => s.status === status).pop();
+      if (oldest)
+        return oldest.slot;
+    }
+    return undefined;
   }
 
-  private static save_game_name(slot: number): string {
-    return `${SaveGame._savename}-${slot}`;
+  static save(undo_stack: State[], undo_index: number, slot: number): void {
+    const save: SavedGame = {
+      schema_version,
+      app_version: version,
+      created_at: undo_stack[0].timestamp,
+      game: {
+        options: undo_stack[0].options,
+        undo_stack: undo_stack.map((state: State) => state.snapshot()),
+        undo_index,
+      },
+    };
+    localStorage.setItem(`${this.prefix}-game-${slot}`, JSON.stringify(save));
   }
 
-  static save(undo_stack: State[], slot: number): void {
-    localStorage.setItem(this.save_game_name(slot), JSON.stringify(undo_stack));
-  }
-
-  static load(slot: number): State[] {
-    const json: string | null = localStorage.getItem(this.save_game_name(slot));
-    if (!json)
+  static load(slot: number): LoadedGame | null {
+    const result: SaveResult = this.read(slot);
+    if (result.status !== 'ready')
       return null;
 
-    const snapshots: unknown = JSON.parse(json);
-    if (!Array.isArray(snapshots) || !snapshots.length)
-      return null;
-
-    // The save repeats the same game configuration in every snapshot.
-    const options: GameOptions = Object.freeze({
-      num_reds: snapshots[0].max_balls - 6,
-      num_frames: snapshots[0].max_frames,
-    });
-    return snapshots.map((snapshot: SavedState) => State.from_snapshot(options, snapshot));
+    const { game }: SavedGame = result.save;
+    const undo_stack: State[] = game.undo_stack.map((snapshot: SavedState) =>
+      State.from_snapshot(game.options, snapshot));
+    return { undo_stack, undo_index: game.undo_index };
   }
 }

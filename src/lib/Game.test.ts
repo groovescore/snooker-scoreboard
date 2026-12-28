@@ -4,17 +4,55 @@
 import { beforeEach, expect, it } from 'vitest';
 import { Game } from './Game.svelte.ts';
 import { SaveGame } from './SaveGame.svelte.ts';
+import type { Options } from './Options.svelte.ts';
+import type { SavedGame } from './save-format.ts';
+import { version } from '../../package.json';
 import { new_options, setup_storage } from './test-utils.ts';
 
 beforeEach(setup_storage);
 
 function new_game() {
   const saves = new SaveGame('test');
-  const slot = saves.new_game_slot();
+  const slot: number | undefined = saves.new_game_slot();
+  if (slot === undefined)
+    throw new Error('Expected an empty slot');
   const game = new Game();
   game.new_game(new_options(), slot);
   return { game, slot };
 }
+
+it('stores immutable game options and version metadata once per game', () => {
+  const { game, slot }: { game: Game, slot: number } = new_game();
+  const setup: Options = new_options();
+  setup.mode = 0;
+  setup.num_frames = 3;
+  game.new_game(setup, slot);
+  setup.mode = 2;
+  setup.num_frames = 5;
+  game.pot_ball(1);
+
+  const saved: SavedGame = JSON.parse(localStorage.getItem(`test-game-${slot}`));
+  expect(saved.schema_version).toBe(1);
+  expect(saved.app_version).toBe(version);
+  expect(saved.created_at).toBe(game.state.timestamp);
+  expect(saved.game.options).toEqual({ num_reds: 6, num_frames: 3 });
+  expect(saved.game.undo_index).toBe(1);
+  for (const snapshot of saved.game.undo_stack) {
+    expect(snapshot).not.toHaveProperty('version');
+    expect(snapshot).not.toHaveProperty('options');
+    expect(snapshot).not.toHaveProperty('max_frames');
+    expect(snapshot).not.toHaveProperty('max_balls');
+  }
+
+  saved.app_version = '0.1.0';
+  localStorage.setItem(`test-game-${slot}`, JSON.stringify(saved));
+  const loaded: Game = new Game();
+  expect(loaded.load(slot)).toBe(true);
+  loaded.end_frame();
+  loaded.new_frame();
+  expect(loaded.state.max_frames).toBe(3);
+  expect(loaded.state.num_reds()).toBe(6);
+});
 
 it('restores a playable break and its history from autosave', () => {
   const { game, slot } = new_game();

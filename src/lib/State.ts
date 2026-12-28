@@ -4,7 +4,6 @@
 import * as timeutil from './time-util.ts';
 import type { Options } from './Options.svelte.ts';
 import { Player, type SavedPlayer } from './Player.ts';
-import { version } from '../../package.json';
 
 export type GameOptions = Readonly<{
   num_reds: number;
@@ -12,12 +11,9 @@ export type GameOptions = Readonly<{
 }>;
 
 export type SavedState = {
-  max_frames: number;
-  max_balls: number;
   break_off_pid: number;
   num_frames: number;
   _game_over: boolean;
-  version: string;
   timestamp: number;
   _start_timestamp: number;
   _end_timestamp: number;
@@ -37,7 +33,6 @@ export class State {
   private break_off_pid: number = 0;
   num_frames: number = 0;
   private _game_over: boolean = false;
-  version: string = version;
 
   get max_frames(): number {
     return this.options.num_frames;
@@ -69,7 +64,6 @@ export class State {
       this.break_off_pid = source.break_off_pid;
       this.num_frames = source.num_frames;
       this._game_over = source._game_over;
-      this.version = source.version;
       this.timestamp = source.timestamp;
       this._start_timestamp = source._start_timestamp;
       this._end_timestamp = source._end_timestamp;
@@ -116,12 +110,9 @@ export class State {
 
   snapshot(): SavedState {
     return {
-      max_frames: this.max_frames,
-      max_balls: this.max_balls,
       break_off_pid: this.break_off_pid,
       num_frames: this.num_frames,
       _game_over: this._game_over,
-      version: this.version,
       timestamp: this.timestamp,
       _start_timestamp: this._start_timestamp,
       _end_timestamp: this._end_timestamp,
