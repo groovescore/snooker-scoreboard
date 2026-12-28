@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import v010 from '../../tests/fixtures/legacy-v0.1.0.json?raw';
 import v020 from '../../tests/fixtures/legacy-v0.2.0.json?raw';
 import { Game } from './Game.svelte.ts';
-import { SaveGame } from './SaveGame.svelte.ts';
+import { SaveGame, type SaveGameId } from './SaveGame.svelte.ts';
 import { read_legacy_game, schema_version, type SaveHeader, type SavedGame } from './save-format.ts';
 import type { GameOptions, SavedState } from './State.ts';
 import { new_options, setup_storage } from './test-utils.ts';
@@ -303,11 +303,63 @@ it.each([10, 25, 'all'] as const)('applies retention %s beyond the old slot limi
   expect(saves.saved_games).toHaveLength(limit === 'all' ? 27 : limit);
 });
 
+it('protects the loaded game before any shots and after legacy migration', () => {
+  localStorage.setItem(legacy, v020);
+  const saves: SaveGame = new SaveGame('groovescore');
+  const game: Game = new Game();
+  expect(game.load(legacy)).toBe(true);
+  expect(saves.remove(saves.saved_games[0], game.active_key)).toBe(false);
+  expect(localStorage.getItem(legacy)).toBe(v020);
+  game.undo();
+  saves.reload();
+  expect(game.active_key).toBe(saves.saved_games[0].key);
+  expect(saves.remove(saves.saved_games[0], game.active_key)).toBe(false);
+  expect(localStorage.length).toBe(1);
+});
+
+it('deletes only the selected inactive game, including legacy and corrupt saves', () => {
+  localStorage.setItem(legacy, v010);
+  localStorage.setItem(key, '{');
+  const older: string = store_game(1000);
+  const saves: SaveGame = new SaveGame('groovescore');
+  const game: Game = new Game();
+  game.new_game(new_options(), 10);
+  saves.reload();
+  for (const id of [older, legacy, key]) {
+    const save: SaveGameId = saves.saved_games.find((entry: SaveGameId) => entry.key === id);
+    expect(saves.remove(save, game.active_key)).toBe(true);
+    expect(localStorage.getItem(id)).toBeNull();
+  }
+  expect(saves.saved_games.map(({ key }) => key)).toEqual([game.active_key]);
+  expect(new Game().load(game.active_key)).toBe(true);
+});
+
+it('rechecks the save before deletion and protects newer formats', () => {
+  localStorage.setItem(key, JSON.stringify(read_legacy_game(JSON.parse(v020)).save));
+  const saves: SaveGame = new SaveGame('groovescore');
+  newer_save();
+  expect(saves.remove(saves.saved_games[0], undefined)).toBe(false);
+  expect(saves.saved_games[0].status).toBe('newer');
+  expect(saves.remove(saves.saved_games[0], undefined)).toBe(false);
+  expect(localStorage.getItem(key)).not.toBeNull();
+});
+
+it('reports failed deletion without losing the save', () => {
+  localStorage.setItem(legacy, v020);
+  const saves: SaveGame = new SaveGame('groovescore');
+  vi.spyOn(localStorage, 'removeItem').mockImplementationOnce(() => { throw new Error('Access denied'); });
+  expect(saves.remove(saves.saved_games[0], undefined)).toBe(false);
+  expect(localStorage.getItem(legacy)).toBe(v020);
+  expect(saves.saved_games).toHaveLength(1);
+});
+
 it('does not treat a storage access failure as a corrupt save', () => {
   localStorage.setItem(legacy, v020);
   vi.spyOn(localStorage, 'getItem').mockImplementation(() => { throw new Error('Access denied'); });
   const saves: SaveGame = new SaveGame('groovescore');
   expect(saves.saved_games[0].status).toBe('unavailable');
+  expect(saves.remove(saves.saved_games[0], undefined)).toBe(false);
+  expect(localStorage.length).toBe(1);
   vi.spyOn(localStorage, 'key').mockImplementation(() => { throw new Error('Access denied'); });
   saves.reload();
   expect(saves.unavailable).toBe(true);

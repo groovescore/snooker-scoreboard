@@ -114,6 +114,30 @@ export class SaveGame {
       save.status === 'ready' && save.modified_at <= now && now - save.modified_at < six_hours);
   }
 
+  remove(save: SaveGameId, active_key: string | undefined): boolean {
+    if (save.key === active_key || !this.saved_games.includes(save))
+      return false;
+
+    try {
+      // Another build may have updated the save while the list was open.
+      const current: SaveResult = SaveGame.read(save.key);
+      if (current.status !== save.status)
+        return false;
+      if (current.status === 'ready') {
+        if (current.save.created_at !== save.timestamp || current.save.modified_at !== save.modified_at)
+          return false;
+      } else if (current.status !== 'corrupt') {
+        return false;
+      }
+      localStorage.removeItem(save.key);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.reload();
+    }
+  }
+
   private static prune(current: string, limit: GameRetention): void {
     if (limit === 'all')
       return;
