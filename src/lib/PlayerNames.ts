@@ -3,7 +3,7 @@
 
 const schema_version: number = 1;
 
-type PlayerHistory = {
+export type PlayerHistory = {
   recent: string[];
   players: string[];
   fields?: Record<string, unknown>;
@@ -84,6 +84,17 @@ export class PlayerNames {
     return { fields, recent, players };
   }
 
+  private write(history: PlayerHistory, recent: string[], players: string[], remove_legacy: boolean): boolean {
+    try {
+      localStorage.setItem(this.key, JSON.stringify({ ...history.fields, schema_version, recent, players }));
+      if (remove_legacy)
+        localStorage.removeItem(this.legacy_key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   remember(recent: string[]): void {
     // Merge with stored history, not just the names still in the setup form.
     const history: PlayerHistory | undefined = this.load();
@@ -91,12 +102,32 @@ export class PlayerNames {
       return;
 
     const players: string[] = unique_names([...history.players, ...recent]);
+    this.write(history, recent, players, history.legacy === true);
+  }
+
+  forget(name: string): boolean {
+    const history: PlayerHistory | undefined = this.load();
+    if (!history)
+      return false;
+
+    const key: string = name.toUpperCase();
+    const players: string[] = history.players.filter((player: string) => player.toUpperCase() !== key);
+    const recent: string[] = history.recent.map((player: string, id: number) =>
+      player.toUpperCase() === key ? `Player ${id + 1}` : player);
+    return this.write(history, recent, players, true);
+  }
+
+  forget_all(): boolean {
+    if (!this.load())
+      return false;
+
     try {
-      localStorage.setItem(this.key, JSON.stringify({ ...history.fields, schema_version, recent, players }));
-      if (history.legacy)
-        localStorage.removeItem(this.legacy_key);
+      // Remove the fallback first so a partial failure cannot revive old names.
+      localStorage.removeItem(this.legacy_key);
+      localStorage.removeItem(this.key);
+      return true;
     } catch {
-      // Remembering names is optional and must not prevent play.
+      return false;
     }
   }
 }
