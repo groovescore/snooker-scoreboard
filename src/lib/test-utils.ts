@@ -3,6 +3,7 @@
 
 import { vi } from 'vitest';
 import { Options } from './Options.svelte.ts';
+import { Settings } from './Settings.ts';
 
 // Give each test its own browser storage, including the saved player names.
 export function setup_storage() {
@@ -16,7 +17,7 @@ export function setup_storage() {
 }
 
 export function new_options() {
-  const options = new Options('test', 2);
+  const options = new Options('test', 2, new Settings('test'));
   options.first_to_break = 0;
   return options;
 }
