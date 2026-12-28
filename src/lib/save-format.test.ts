@@ -9,7 +9,7 @@ import { read_legacy_game, read_save, type SavedGame } from './save-format.ts';
 
 function saved_game(): SavedGame {
   const legacy: unknown = JSON.parse(v020);
-  return read_legacy_game(legacy);
+  return read_legacy_game(legacy).save;
 }
 
 it('rejects invalid game options without coercing values', () => {

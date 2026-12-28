@@ -6,8 +6,8 @@ import v010 from '../../tests/fixtures/legacy-v0.1.0.json?raw';
 import v020 from '../../tests/fixtures/legacy-v0.2.0.json?raw';
 import { Game } from './Game.svelte.ts';
 import { SaveGame } from './SaveGame.svelte.ts';
-import { schema_version, type SaveHeader, type SavedGame } from './save-format.ts';
-import type { GameOptions } from './State.ts';
+import { read_legacy_game, schema_version, type SaveHeader, type SavedGame } from './save-format.ts';
+import type { GameOptions, SavedState } from './State.ts';
 import { setup_storage } from './test-utils.ts';
 
 beforeEach(setup_storage);
@@ -66,6 +66,58 @@ it('preserves the game creation time when history starts in a later frame', () =
   game.pot_ball(7);
   saves.reload();
   expect(saves.saved_games[0].timestamp).toBe(1000);
+});
+
+it('keeps only contiguous undo and redo history around the selected score', () => {
+  const save: SavedGame = read_legacy_game(JSON.parse(v020)).save;
+  const state: SavedState = save.game.undo_stack[1];
+  function score(points: number): SavedState {
+    const snapshot: SavedState = structuredClone(state);
+    snapshot.players[snapshot.cur_pid].points = points;
+    return snapshot;
+  }
+
+  const snapshots: unknown[] = [score(1), null, score(3), score(4), score(5), { ...state, players: [] }, score(7)];
+  const json: string = JSON.stringify({
+    ...save, game: { ...save.game, undo_stack: snapshots, undo_index: 3 },
+  });
+  localStorage.setItem('groovescore-game-0', json);
+  const saves: SaveGame = new SaveGame('groovescore');
+  expect(saves.saved_games[0].incomplete).toBe(true);
+  const game: Game = new Game();
+  expect(game.load(0)).toBe(true);
+  expect(localStorage.getItem('groovescore-game-0')).toBe(json);
+  expect(game.state.current_player().points).toBe(4);
+  game.undo();
+  expect(game.state.current_player().points).toBe(3);
+  expect(game.can_undo).toBe(false);
+  game.redo();
+  game.redo();
+  expect(game.state.current_player().points).toBe(5);
+  expect(game.can_redo).toBe(false);
+});
+
+it('rejects a corrupt selected snapshot even when the last snapshot is valid', () => {
+  const save: SavedGame = read_legacy_game(JSON.parse(v020)).save;
+  save.game.undo_index = 0;
+  save.game.undo_stack[0].players[0].points = -1;
+  localStorage.setItem('groovescore-game-0', JSON.stringify(save));
+  const saves: SaveGame = new SaveGame('groovescore');
+  expect(saves.saved_games[0].status).toBe('corrupt');
+  expect(new Game().load(0)).toBe(false);
+});
+
+it('recovers the current legacy score even when the first snapshot is lost', () => {
+  const legacy: unknown[] = JSON.parse(v020);
+  legacy[0] = null;
+  localStorage.setItem('groovescore-save-0', JSON.stringify(legacy));
+  const saves: SaveGame = new SaveGame('groovescore');
+  expect(saves.saved_games[0].incomplete).toBe(true);
+  const game: Game = new Game();
+  expect(game.load(0)).toBe(true);
+  expect(game.state.current_player().points).toBe(1);
+  expect(game.can_undo).toBe(false);
+  expect(game.can_redo).toBe(false);
 });
 
 function newer_save(slot: number): void {

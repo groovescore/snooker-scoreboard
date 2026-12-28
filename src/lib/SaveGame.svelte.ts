@@ -12,6 +12,7 @@ export type SaveGameId = {
   status: SaveResult['status'];
   timestamp: number;
   app_version?: string;
+  incomplete?: boolean;
 };
 
 export type LoadedGame = { created_at: number, undo_stack: State[], undo_index: number };
@@ -43,7 +44,7 @@ export class SaveGame {
     try {
       const data: unknown = JSON.parse(json);
       if (legacy)
-        return { status: 'ready', save: read_legacy_game(data) };
+        return read_legacy_game(data);
       return read_save(data);
     } catch {
       return { status: 'corrupt' };
@@ -53,7 +54,9 @@ export class SaveGame {
   reload(): void {
     this.saved_games = [0, 1, 2].map((slot: number): SaveGameId => {
       const result: SaveResult = SaveGame.read(slot);
-      if ('save' in result)
+      if (result.status === 'ready')
+        return { slot, status: result.status, timestamp: result.save.created_at, incomplete: result.incomplete };
+      if (result.status === 'newer')
         return { slot, status: result.status, timestamp: result.save.created_at, app_version: result.save.app_version };
       return { slot, status: result.status, timestamp: 0 };
     }).sort((a: SaveGameId, b: SaveGameId) => b.timestamp - a.timestamp);

@@ -339,7 +339,11 @@
 	    <div>Started</div>
 	    <div>{timeutil.format_date(save_game.timestamp)}</div>
 	    <div>{timeutil.format_time(save_game.timestamp)}</div>
-	    <div>{save_game.status === 'newer' ? `Version ${save_game.app_version}` : ''}</div>
+	    {#if save_game.incomplete}
+	      <div class='highlight'>Incomplete history</div>
+	    {:else}
+	      <div>{save_game.status === 'newer' ? `Version ${save_game.app_version}` : ''}</div>
+	    {/if}
 	  {:else}
 	    <div>{save_game.status === 'empty' ? '' : 'Cannot read save'}</div>
 	    <div></div>
