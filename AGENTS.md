@@ -33,7 +33,7 @@ the trade-offs, recommend an option and ask before implementing it.
 - Include `SPDX-License-Identifier` and appropriate `SPDX-FileCopyrightText`
   headers in new source files, following nearby examples.
 
-## Verification and commits
+## Verification
 
 - For bug fixes, reproduce the failure with a regression test first.
 - Run `make check`, `make test` and `make build` for application changes.
@@ -41,6 +41,20 @@ the trade-offs, recommend an option and ask before implementing it.
   changes. Report what you ran and what remains unverified.
 - Work in small, independently testable increments. Separate preparatory
   refactoring from behavior changes. Don't leave unrelated drafts behind.
-- When asked to commit, inspect the staged diff and include only the intended
-  changes. Use an imperative `area: subject` and a short body explaining why.
-  Ask before discarding work or rewriting history.
+
+## Commits and commit messages
+
+- Keep unrelated changes in separate commits. Ask if the scope is unclear.
+  Get explicit permission before discarding work or rewriting history.
+- Check `git status --short`, `git diff --cached --stat` and `git diff --cached`.
+  Base the message on the staged changes. If nothing is staged, review
+  `git diff` and say the draft describes unstaged changes. Untracked files
+  aren't in either diff.
+- Follow recent subjects (`git log --oneline`). Use a concise, imperative
+  `area: subject` describing what changes, e.g. `game: save the undo position`.
+- Leave a blank line, then explain **why** in a short body. Mention constraints
+  or trade-offs when useful. Don't invent motivations, issue IDs or test results.
+- Wrap prose at 72 columns without indenting continuation lines. Leave URLs,
+  commands and other verbatim text intact.
+- A request to draft a message is not permission to stage, commit or amend.
+  Return the draft in a fenced plain-text block with caveats outside it.
