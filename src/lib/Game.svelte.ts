@@ -47,6 +47,7 @@ export class Game {
     console.assert(this.can_undo);
 
     this.undo_index--;
+    this.save();
   }
 
   get can_redo(): boolean {
@@ -57,6 +58,7 @@ export class Game {
     console.assert(this.can_redo);
 
     this.undo_index++;
+    this.save();
   }
 
   private _push(): void {
