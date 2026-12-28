@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { Game } from './Game.svelte.ts';
 import { SaveGame } from './SaveGame.svelte.ts';
 import type { Options } from './Options.svelte.ts';
@@ -80,6 +80,28 @@ it('stores immutable game options and version metadata once per game', () => {
   loaded.new_frame();
   expect(loaded.state.max_frames).toBe(3);
   expect(loaded.state.num_reds()).toBe(6);
+});
+
+it('keeps playing after a failed write and retries on the next action', () => {
+  const { game, slot }: { game: Game, slot: number } = new_game();
+  game.pot_ball(1);
+  vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('Storage full', 'QuotaExceededError');
+  });
+  game.pot_ball(7);
+  expect(game.save_failed).toBe(true);
+  expect(game.state.current_player().points).toBe(8);
+
+  const loaded: Game = new Game();
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.current_player().points).toBe(1);
+
+  game.pot_ball(1);
+  expect(game.save_failed).toBe(false);
+  expect(loaded.load(slot)).toBe(true);
+  expect(loaded.state.current_player().points).toBe(9);
+  loaded.undo();
+  expect(loaded.state.current_player().points).toBe(8);
 });
 
 it('restores a playable break and its history from autosave', () => {
