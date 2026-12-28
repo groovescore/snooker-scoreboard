@@ -38,53 +38,48 @@ export class Fullscreen {
     return false;
   }
 
-  private _enable(): void {
-    if (this._elem.requestFullscreen) {
-      this._elem.requestFullscreen();
-    } else if (this._elem.webkitRequestFullscreen) {
-      this._elem.webkitRequestFullscreen();
-    } else if (this._elem.msRequestFullscreen) {
-      this._elem.msRequestFullscreen();
+  private async _set(enable: boolean): Promise<void> {
+    try {
+      if (enable) {
+        const request: Element['requestFullscreen'] = this._elem.requestFullscreen ??
+          this._elem.webkitRequestFullscreen ?? this._elem.msRequestFullscreen;
+        await request?.call(this._elem);
+      } else {
+        const exit: Document['exitFullscreen'] = document.exitFullscreen ??
+          document.webkitExitFullscreen ?? document.msExitFullscreen;
+        await exit?.call(document);
+      }
+    } catch {
+      // The browser may deny fullscreen even during a user interaction.
     }
-  }
-
-  private _disable(): void {
-    if (document.exitFullscreen) {
-      document.exitFullscreen();
-    } else if (document.webkitExitFullscreen) {
-      document.webkitExitFullscreen();
-    } else if (document.msExitFullscreen) {
-      document.msExitFullscreen();
-    }
-  }
-
-  private _set(enable: boolean): void {
-    if (enable)
-      this._enable();
-    else
-      this._disable();
   }
 
   private _save(enable: boolean): void {
-    localStorage.setItem(this._savename, JSON.stringify(enable));
+    try {
+      localStorage.setItem(this._savename, JSON.stringify(enable));
+    } catch {
+      // Fullscreen works without a saved preference.
+    }
   }
 
   load(): void {
-    const fullscreen_json = localStorage.getItem(this._savename);
-    if (!fullscreen_json)
-      return
-
     try {
-      const enable: boolean = JSON.parse(fullscreen_json);
-      this._set(enable);
-    } catch (e) {
+      const json: string | null = localStorage.getItem(this._savename);
+      if (json === null)
+        return;
+
+      const enable: unknown = JSON.parse(json);
+      if (typeof enable === 'boolean' && enable !== this._enabled())
+        void this._set(enable);
+    } catch {
+      // Leave the current mode unchanged if the preference is unreadable.
     }
   }
 
   toggle(): void {
     const enable: boolean = !this._enabled();
 
-    this._set(enable);
+    void this._set(enable);
     this._save(enable);
   }
 }
