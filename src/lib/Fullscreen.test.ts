@@ -12,6 +12,34 @@ function new_fullscreen(request: () => Promise<void>): Fullscreen {
   return new Fullscreen({ requestFullscreen: request } as Element, 'test');
 }
 
+it('defers a settings change until entering play and shares it with the game menu', () => {
+  const request: Mock = vi.fn();
+  const fullscreen: Fullscreen = new_fullscreen(request);
+  expect(fullscreen.preference).toBeUndefined();
+  fullscreen.preference = true;
+  expect(request).not.toHaveBeenCalled();
+
+  const restored: Fullscreen = new_fullscreen(request);
+  expect(restored.preference).toBe(true);
+  restored.load();
+  expect(request).toHaveBeenCalledOnce();
+
+  vi.stubGlobal('document', { fullscreenElement: {}, exitFullscreen: vi.fn() });
+  restored.toggle();
+  expect(restored.preference).toBe(false);
+});
+
+it('keeps the selection for this session when saving preferences fails', () => {
+  const request: Mock = vi.fn();
+  const fullscreen: Fullscreen = new_fullscreen(request);
+  localStorage.setItem('test-fullscreen', 'false');
+  vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('Storage full'); });
+  fullscreen.preference = true;
+  expect(fullscreen.preference).toBe(true);
+  fullscreen.load();
+  expect(request).toHaveBeenCalledOnce();
+});
+
 it('stays windowed when the fullscreen preference is inaccessible', () => {
   const request: Mock = vi.fn();
   const fullscreen: Fullscreen = new_fullscreen(request);

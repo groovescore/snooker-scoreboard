@@ -5,6 +5,7 @@
   import AppShell, { type ShellPage } from './lib/AppShell.svelte';
   import NewGame from './lib/NewGame.svelte';
   import SavedGames from './lib/SavedGames.svelte';
+  import Settings from './lib/Settings.svelte';
   import About from './lib/About.svelte';
   import Ball from './lib/Ball.svelte';
   import Break from './lib/Break.svelte';
@@ -97,11 +98,12 @@
     ui_page = 'play';
   }
 
-  function ui_goto_start_page(): void {
+  function ui_leave_game(page: 'setup' | 'settings'): void {
+    ui_close_dialogs();
     options.reload();
     savegame.reload();
 
-    ui_page = 'setup';
+    ui_page = page;
   }
 
   function ui_goto_play_page(): void {
@@ -314,10 +316,10 @@
       <NewGame {options} can_new_game={new_game_slot !== undefined} on_new_game={ui_new_game} />
     {:else if ui_page === 'saves'}
       <SavedGames saved_games={savegame.saved_games} on_load_game={ui_load_game} />
+    {:else if ui_page === 'settings'}
+      <Settings {fullscreen} />
     {:else if ui_page === 'about'}
       <About />
-    {:else}
-      <p class='placeholder'>Coming soon</p>
     {/if}
   </AppShell>
 {:else}
@@ -485,8 +487,8 @@
 	</div>
 	<div class='menu-column'>
 	  <div class='menu-button' onclick={ui_toggle_fullscreen}>Full screen</div>
-	  <div class='menu-button' onclick={ui_goto_start_page}>Main screen</div>
-	  <div class='menu-button unavailable'>Help</div>
+	  <div class='menu-button' onclick={() => ui_leave_game('setup')}>Main screen</div>
+	  <div class='menu-button' onclick={() => ui_leave_game('settings')}>Settings</div>
 	  {#if game.state.can_pot_free_ball()}
 	    <div title='Shortcut: 8' class='menu-button' onclick={() => game.pot_free_ball()}>Pot free ball {game.state.free_ball_value()}</div>
 	  {:else}
@@ -552,11 +554,6 @@
     font-size: 2vw;
     text-align: center;
     text-transform: uppercase;
-  }
-
-  .placeholder {
-    width: var(--content-width);
-    margin: auto;
   }
 
   .menu {
