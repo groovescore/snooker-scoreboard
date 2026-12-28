@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
-import { State } from './State.ts';
+import { State, type GameOptions, type SavedState } from './State.ts';
 
 export type SaveGameId = {
   slot: number;
@@ -65,8 +65,14 @@ export class SaveGame {
       return null;
 
     const snapshots: unknown = JSON.parse(json);
-    if (!Array.isArray(snapshots))
+    if (!Array.isArray(snapshots) || !snapshots.length)
       return null;
-    return snapshots.map(State.from_snapshot);
+
+    // The save repeats the same game configuration in every snapshot.
+    const options: GameOptions = Object.freeze({
+      num_reds: snapshots[0].max_balls - 6,
+      num_frames: snapshots[0].max_frames,
+    });
+    return snapshots.map((snapshot: SavedState) => State.from_snapshot(options, snapshot));
   }
 }

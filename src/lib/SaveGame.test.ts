@@ -6,6 +6,7 @@ import v010 from '../../tests/fixtures/legacy-v0.1.0.json?raw';
 import v020 from '../../tests/fixtures/legacy-v0.2.0.json?raw';
 import { Game } from './Game.svelte.ts';
 import { SaveGame } from './SaveGame.svelte.ts';
+import type { GameOptions } from './State.ts';
 import { setup_storage } from './test-utils.ts';
 
 beforeEach(setup_storage);
@@ -36,7 +37,10 @@ it.each([
   expect(game.state.current_player().cur_break).toBe(1);
   expect(game.state.can_pot_ball(7)).toBe(true);
 
+  const options: GameOptions = game.state.options;
+  expect(options).toEqual({ num_reds: reds, num_frames: frames });
   game.undo();
+  expect(game.state.options).toBe(options);
   expect(game.state.num_reds()).toBe(reds);
   expect(game.state.current_player().points).toBe(0);
   game.redo();
