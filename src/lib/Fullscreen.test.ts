@@ -3,39 +3,40 @@
 
 import { beforeEach, expect, it, vi, type Mock } from 'vitest';
 import { Fullscreen } from './Fullscreen.ts';
+import { Settings } from './Settings.ts';
 import { setup_storage } from './test-utils.ts';
 
 beforeEach(setup_storage);
 
-function new_fullscreen(request: () => Promise<void>): Fullscreen {
+function new_fullscreen(request: () => Promise<void>, settings: Settings = new Settings('test')): Fullscreen {
   vi.stubGlobal('document', { fullscreenElement: null });
-  return new Fullscreen({ requestFullscreen: request } as Element, 'test');
+  return new Fullscreen({ requestFullscreen: request } as Element, settings);
 }
 
 it('defers a settings change until entering play and shares it with the game menu', () => {
   const request: Mock = vi.fn();
-  const fullscreen: Fullscreen = new_fullscreen(request);
-  expect(fullscreen.preference).toBeUndefined();
-  fullscreen.preference = true;
+  const settings: Settings = new Settings('test');
+  const fullscreen: Fullscreen = new_fullscreen(request, settings);
+  expect(settings.fullscreen).toBeUndefined();
+  settings.fullscreen = true;
   expect(request).not.toHaveBeenCalled();
 
-  const restored: Fullscreen = new_fullscreen(request);
-  expect(restored.preference).toBe(true);
-  restored.load();
+  fullscreen.load();
   expect(request).toHaveBeenCalledOnce();
 
   vi.stubGlobal('document', { fullscreenElement: {}, exitFullscreen: vi.fn() });
-  restored.toggle();
-  expect(restored.preference).toBe(false);
+  fullscreen.toggle();
+  expect(settings.fullscreen).toBe(false);
 });
 
 it('keeps the selection for this session when saving preferences fails', () => {
   const request: Mock = vi.fn();
-  const fullscreen: Fullscreen = new_fullscreen(request);
+  const settings: Settings = new Settings('test');
+  const fullscreen: Fullscreen = new_fullscreen(request, settings);
   localStorage.setItem('test-fullscreen', 'false');
   vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('Storage full'); });
-  fullscreen.preference = true;
-  expect(fullscreen.preference).toBe(true);
+  settings.fullscreen = true;
+  expect(settings.fullscreen).toBe(true);
   fullscreen.load();
   expect(request).toHaveBeenCalledOnce();
 });
@@ -88,5 +89,5 @@ it('handles a rejected exit and remembers the requested mode', () => {
     },
   });
   fullscreen.toggle();
-  expect(localStorage.getItem('test-fullscreen')).toBe('false');
+  expect(new Settings('test').fullscreen).toBe(false);
 });
