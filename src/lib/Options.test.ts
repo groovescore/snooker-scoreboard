@@ -10,6 +10,23 @@ beforeEach(setup_storage);
 
 const defaults: SavedName[] = [{ id: 0, name: 'Player 1' }, { id: 1, name: 'Player 2' }];
 
+it.each([' Foo', 'Foo ', '  fOo  '])('rejects %s as a duplicate of Foo', (name: string) => {
+  const options: Options = new_options();
+  options.names[0].name = name;
+  options.names[1].name = 'Foo';
+  expect(options.valid_name(options.names[0])).toBe(false);
+  expect(options.valid_name(options.names[1])).toBe(false);
+  expect(options.can_new_game()).toBe(false);
+});
+
+it('rejects a whitespace-only player name', () => {
+  const options: Options = new_options();
+  options.names[0].name = '  \t ';
+  expect(options.valid_name(options.names[0])).toBe(false);
+  expect(options.valid_name(options.names[1])).toBe(true);
+  expect(options.can_new_game()).toBe(false);
+});
+
 it('skips name storage while remembering is off and restores previous names when enabled', () => {
   const settings: Settings = new Settings('test');
   const saved: SavedName[] = [{ id: 0, name: 'Alice' }, { id: 1, name: 'Bob' }];
