@@ -385,7 +385,8 @@ export class State {
   }
 
   pot_ball(value: number): void {
-    console.log('pot ball: ' + value)
+    if (import.meta.env.DEV)
+      console.log('pot ball: ' + value);
 
     this._log_shot(value);
 
@@ -412,7 +413,8 @@ export class State {
   pot_free_ball(): void {
     let value: number = this.free_ball_value();
 
-    console.log('pot free ball: ' + value)
+    if (import.meta.env.DEV)
+      console.log('pot free ball: ' + value);
 
     this._log_shot(value);
 
@@ -500,7 +502,8 @@ export class State {
   }
 
   plus_balls(): void {
-    console.log('plus balls');
+    if (import.meta.env.DEV)
+      console.log('plus balls');
     console.assert(this.can_plus_balls());
 
     this._num_balls++;
@@ -511,7 +514,8 @@ export class State {
   }
 
   minus_balls(): void {
-    console.log('minus balls');
+    if (import.meta.env.DEV)
+      console.log('minus balls');
     console.assert(this.can_minus_balls());
 
     this._num_balls--;

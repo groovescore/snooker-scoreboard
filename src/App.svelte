@@ -167,14 +167,15 @@
 
     let modifier: string = ui_key_modifier_get();
 
-    console.log(`key "${event.key}"`);
-
     // Any keypress in a dialog closes the dialog and gets ignored otherwise
     if (ui_close_dialogs())
       return;
 
     if (ui_page == UiPage.START)
       return;
+
+    if (import.meta.env.DEV)
+      console.log(`key "${event.key}"`);
 
     if (ui_page == UiPage.EDIT) {
       switch (event.key) {
