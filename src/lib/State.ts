@@ -375,7 +375,7 @@ export class State {
   }
 
   can_pot_ball(value: number): boolean {
-    if (this._is_frame_over())
+    if (this._is_frame_over() || this._num_balls === 0)
       return false;
 
     if (value === 1)

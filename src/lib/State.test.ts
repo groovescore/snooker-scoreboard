@@ -128,6 +128,19 @@ it('awards foul points and a free red without removing a red', () => {
   expect(opponent.cur_break).toBe(8);
 });
 
+it('blocks the color after a red only while the table is empty', () => {
+  const state: State = new State(new_options());
+  state.pot_ball(1);
+  while (state.can_minus_balls())
+    state.minus_balls();
+
+  expect(state.can_pot_ball(7)).toBe(false);
+  state.plus_balls();
+  expect(state.can_pot_ball(7)).toBe(true);
+  state.pot_ball(7);
+  expect(state.num_balls(0)).toBe(1);
+});
+
 it('disallows a free ball after manually removing all remaining balls', () => {
   const state: State = new State(new_options());
   state.commit_foul(4);
