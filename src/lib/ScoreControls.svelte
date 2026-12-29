@@ -12,7 +12,7 @@
   let { game, editing }: Props = $props();
 </script>
 
-<div class='controls'>
+<div class='panel controls'>
 <div class='button-bar'>
   <div>{editing ? 'Ball count' : 'Pot'}</div>
   {#each [1,2,3,4,5,6,7] as value}
