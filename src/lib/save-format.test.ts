@@ -49,6 +49,7 @@ it('rejects invalid fields in the current frame', () => {
   for (const change of [
     { cur_pid: 2 }, { break_off_pid: -1 }, { foul: 1 }, { red: 'false' },
     { _num_balls: -1 }, { _num_balls: 17 }, { timestamp: -1 },
+    { awaiting_player_selection: 1 }, { awaiting_player_selection: true, respot_black: false },
   ]) {
     const game: unknown = { ...save.game, undo_stack: [{ ...current, ...change }], undo_index: 0 };
     expect(() => read_save({ ...save, game })).toThrow();
@@ -61,6 +62,19 @@ it('accepts a manual ball count correction without a corresponding pot', () => {
   save.game.undo_stack.push({ ...current, _num_balls: current._num_balls - 1 });
   save.game.undo_index++;
   expect(read_save(save)).toMatchObject({ status: 'ready', save });
+});
+
+it('defaults to player selection only for a live respotted black in older saves', () => {
+  const save: SavedGame = saved_game();
+  const current: SavedState = save.game.undo_stack[save.game.undo_index];
+  for (const over of [false, true]) {
+    const snapshot: Partial<SavedState> = { ...current, respot_black: true, _frame_over: over };
+    delete snapshot.awaiting_player_selection;
+    const game: unknown = { ...save.game, undo_stack: [snapshot], undo_index: 0 };
+    expect(read_save({ ...save, game })).toMatchObject({
+      status: 'ready', save: { game: { undo_index: 0, undo_stack: [{ awaiting_player_selection: !over }] } },
+    });
+  }
 });
 
 it('requires a current snapshot within the history', () => {

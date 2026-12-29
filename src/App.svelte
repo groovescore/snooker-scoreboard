@@ -197,6 +197,15 @@
     }
 
     switch (event.key) {
+    case 'ArrowLeft':
+    case 'ArrowRight': {
+      const pid: number = event.key === 'ArrowLeft' ? 0 : 1;
+      if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && game.state.can_select_player(pid)) {
+	event.preventDefault();
+	game.select_player(pid);
+      }
+      break;
+    }
     case '1':
     case '2':
     case '3':
@@ -405,9 +414,5 @@
 
   .grid-container :global(.control:disabled) {
     opacity: .38;
-  }
-
-  .grid-container :global(.highlight) {
-    color: #ffcb88;
   }
 </style>

@@ -152,20 +152,53 @@ it('disallows a free ball after manually removing all remaining balls', () => {
   expect(state.free_ball_value()).toBe(0);
 });
 
-it('re-spots a tied final black and ends the frame on a foul', () => {
-  const state = new State(new_options());
-  const balls = state.num_balls(0);
-  for (let i = 1; i < balls; i++)
+function respotted_black(): State {
+  const state: State = new State(new_options());
+  while (state.num_balls(0) > 1)
     state.minus_balls();
   state.player_edit_points(1, 7);
-
   state.pot_ball(7);
+  return state;
+}
+
+it.each([0, 1])('lets player %i start a respotted black without recording a shot', (pid: number) => {
+  const state: State = respotted_black();
+  const before: SavedState = state.snapshot();
+  expect(state.is_current_player(0)).toBe(false);
+  expect(state.is_current_player(1)).toBe(false);
+  expect(state.can_end_turn()).toBe(false);
+  expect(state.can_pot_ball(7)).toBe(false);
+  expect(state.can_pot_free_ball()).toBe(false);
+  expect(state.can_commit_foul(7)).toBe(false);
+  expect(state.can_select_player(2)).toBe(false);
+  expect(state.can_select_player(pid)).toBe(true);
+  state.select_player(pid);
+  expect(state.snapshot()).toEqual({ ...before, cur_pid: pid, awaiting_player_selection: false });
+  expect(state.is_current_player(pid)).toBe(true);
+  expect(state.can_select_player(1 - pid)).toBe(false);
+  expect(state.can_end_turn()).toBe(true);
+  state.end_turn();
+  expect(state.respot_black).toBe(true);
+  expect(state.is_current_player(1 - pid)).toBe(true);
+  expect(state.can_pot_ball(7)).toBe(true);
+  state.pot_ball(7);
+  expect(state.is_frame_winner(1 - pid)).toBe(true);
+  expect(state.respot_black).toBe(false);
+  state.new_frame();
+  expect(state.is_current_player(1)).toBe(true);
+});
+
+it('re-spots a tied final black and ends the frame on a foul', () => {
+  const state: State = respotted_black();
   expect(state.respot_black).toBe(true);
   expect(state.num_points()).toBe(7);
   expect(state.can_new_frame()).toBe(false);
 
+  state.select_player(1);
+  expect(state.can_commit_foul(7)).toBe(true);
   const winner = state.other_player();
   state.commit_foul(7);
+  expect(state.respot_black).toBe(false);
   expect(winner.points).toBe(14);
   expect(state.is_frame_winner(winner.pid)).toBe(true);
   expect(state.can_new_frame()).toBe(true);

@@ -81,6 +81,12 @@ function read_player(value: unknown, pid: number): SavedPlayer {
 function read_state(value: unknown, options: GameOptions): SavedState {
   const s: Record<string, unknown> = record(value);
   check(Array.isArray(s.players) && s.players.length === 2);
+  const frame_over: boolean = flag(s._frame_over);
+  const respot_black: boolean = flag(s.respot_black) && !frame_over;
+  // Older saves switched players automatically when the black was respotted.
+  const awaiting_player_selection: boolean = s.awaiting_player_selection === undefined
+    ? respot_black : flag(s.awaiting_player_selection);
+  check(!awaiting_player_selection || respot_black);
   return {
     break_off_pid: integer(s.break_off_pid, 1),
     num_frames: integer(s.num_frames),
@@ -93,8 +99,9 @@ function read_state(value: unknown, options: GameOptions): SavedState {
     cur_pid: integer(s.cur_pid, 1),
     red: flag(s.red),
     foul: flag(s.foul),
-    respot_black: flag(s.respot_black),
-    _frame_over: flag(s._frame_over),
+    respot_black,
+    awaiting_player_selection,
+    _frame_over: frame_over,
     players: s.players.map(read_player),
   };
 }

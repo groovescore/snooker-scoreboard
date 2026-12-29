@@ -82,13 +82,28 @@ export class Game {
     this.undo_stack.splice(++this.undo_index, this.undo_stack.length, state);
   }
 
+  select_player(pid: number): void {
+    if (!this.state.can_select_player(pid))
+      return;
+
+    this._push();
+    this.state.select_player(pid);
+    this.save();
+  }
+
   pot_ball(value: number): void {
+    if (!this.state.can_pot_ball(value))
+      return;
+
     this._push();
     this.state.pot_ball(value);
     this.save();
   }
 
   pot_free_ball(): void {
+    if (!this.state.can_pot_free_ball())
+      return;
+
     this._push();
     this.state.pot_free_ball();
     this.save();
@@ -107,12 +122,18 @@ export class Game {
   }
 
   commit_foul(value: number): void {
+    if (!this.state.can_commit_foul(value))
+      return;
+
     this._push();
     this.state.commit_foul(value);
     this.save();
   }
 
   end_turn(): void {
+    if (!this.state.can_end_turn())
+      return;
+
     this._push();
     this.state.end_turn();
     this.save();
