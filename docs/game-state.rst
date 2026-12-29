@@ -38,7 +38,12 @@ Only pots count towards a break; penalty points go to the opponent.
 Frame boundaries
 ----------------
 
-A tied final black puts one black back on the table. Starting another frame
+A tied final black puts one black back on the table. While
+``awaiting_player_selection`` is true, neither player is active. Selecting
+who plays first is an undoable action, not a shot. ``respot_black`` stays
+true through turn changes until the frame ends.
+
+Starting another frame
 alternates the break-off independently of who played last. Reset frame
 scores, breaks and timers, but retain match statistics and frame wins.
 

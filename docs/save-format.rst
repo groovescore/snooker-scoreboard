@@ -42,6 +42,10 @@ The ``game`` object contains:
 * ``undo_index``: zero-based index of the selected snapshot. Later entries
   are redo history, so the last snapshot need not be the current score.
 
+When a snapshot lacks ``awaiting_player_selection``, default to awaiting
+selection only for a respotted black in an unfinished frame. This does not
+insert a snapshot or move the cursor.
+
 The field definitions live in ``src/lib/save-format.ts``, ``State.ts`` and
 ``Player.ts``. When changing a snapshot, update its type, ``snapshot()``,
 restoration code and runtime validator together.

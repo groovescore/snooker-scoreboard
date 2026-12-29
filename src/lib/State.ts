@@ -23,6 +23,7 @@ export type SavedState = {
   red: boolean;
   foul: boolean;
   respot_black: boolean;
+  awaiting_player_selection: boolean;
   _frame_over: boolean;
   players: SavedPlayer[];
 };
@@ -53,6 +54,7 @@ export class State {
   private red: boolean = false;
   foul: boolean = false;
   respot_black: boolean = false;
+  awaiting_player_selection: boolean = false;
   private _frame_over: boolean = false;
 
   private players: Player[] = [];
@@ -73,6 +75,7 @@ export class State {
       this.red = source.red;
       this.foul = source.foul;
       this.respot_black = source.respot_black;
+      this.awaiting_player_selection = source.awaiting_player_selection;
       this._frame_over = source._frame_over;
       this.players = source.players.map(Player.from_snapshot);
     } else {
@@ -122,6 +125,7 @@ export class State {
       red: this.red,
       foul: this.foul,
       respot_black: this.respot_black,
+      awaiting_player_selection: this.awaiting_player_selection,
       _frame_over: this._frame_over,
       players: this.players.map((player: Player) => player.snapshot()),
     };
@@ -225,11 +229,20 @@ export class State {
     this._end_frame();
   }
 
-  is_current_player(pid: number): boolean {
-    if (this._is_frame_over())
-      return false;
+  can_select_player(pid: number): boolean {
+    return this.awaiting_player_selection && (pid === 0 || pid === 1);
+  }
 
-    return pid === this.cur_pid;
+  select_player(pid: number): void {
+    if (!this.can_select_player(pid))
+      return;
+
+    this.cur_pid = pid;
+    this.awaiting_player_selection = false;
+  }
+
+  is_current_player(pid: number): boolean {
+    return this.can_end_turn() && pid === this.cur_pid;
   }
 
   is_game_winner(pid: number): boolean {
@@ -303,7 +316,6 @@ export class State {
 
     this.red = false;
     this.foul = false;
-    this.respot_black = false;
 
     this.cur_pid = this._other_player_pid();
 
@@ -313,6 +325,7 @@ export class State {
     } else if (this.num_colors() === 0) {
       this._num_balls++;
       this.respot_black = true;
+      this.awaiting_player_selection = true;
     }
   }
 
@@ -375,7 +388,7 @@ export class State {
   }
 
   can_pot_ball(value: number): boolean {
-    if (this._is_frame_over() || this._num_balls === 0)
+    if (!this.can_end_turn() || this._num_balls === 0)
       return false;
 
     if (value === 1)
@@ -404,7 +417,7 @@ export class State {
   }
 
   can_pot_free_ball(): boolean {
-    if (this._is_frame_over() || this.respot_black || this._num_balls === 0)
+    if (!this.can_end_turn() || this.respot_black || this._num_balls === 0)
       return false;
 
     return this.foul;
@@ -425,7 +438,7 @@ export class State {
   }
 
   can_commit_foul(value: number): boolean {
-    if (this._is_frame_over())
+    if (!this.can_end_turn())
       return false;
 
     return this.num_colors() - (7 - value + 1) >= 0;
@@ -452,7 +465,7 @@ export class State {
   }
 
   can_end_turn(): boolean {
-    return !this._is_frame_over();
+    return !this._is_frame_over() && !this.awaiting_player_selection;
   }
 
   end_turn(): void {
@@ -463,6 +476,8 @@ export class State {
   private _end_frame(): void {
     this._end_timestamp = Date.now();
 
+    this.respot_black = false;
+    this.awaiting_player_selection = false;
     this._frame_over = true;
     this.num_frames++;
 
@@ -487,6 +502,7 @@ export class State {
     this.red = false;
     this.foul = false;
     this.respot_black = false;
+    this.awaiting_player_selection = false;
     this._frame_over = false;
 
     for (let p of this.players) {
