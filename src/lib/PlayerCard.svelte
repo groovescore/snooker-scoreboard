@@ -30,6 +30,16 @@
   </span>
 {/snippet}
 
+{#snippet result(label: string, path: string)}
+  <span class='result'>
+    <svg viewBox='0 0 24 24' aria-hidden='true'>
+      <path d={path} fill='none' stroke='currentColor' stroke-width='1.8'
+	    stroke-linecap='round' stroke-linejoin='round' />
+    </svg>
+    {label}
+  </span>
+{/snippet}
+
 {#if !editing && active && game.state.can_end_turn()}
   <button class='panel score-card active {side}' title='Shortcut: [space]' onclick={() => game.end_turn()}>
     {@render score()}
@@ -54,9 +64,9 @@
 		onclick={() => game.edit_points(player.pid, 1)}>+</button>
       </div>
     {:else if game.state.is_game_winner(player.pid)}
-      <span class='highlight'>Game winner</span>
+      {@render result('Game winner', 'M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v1a6 6 0 0 0 5 6M18 5h4v1a6 6 0 0 1-5 6M12 15v6M7 21h10')}
     {:else if game.state.is_frame_winner(player.pid)}
-      <span class='highlight'>Frame winner</span>
+      {@render result('Frame winner', 'M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0')}
     {/if}
   </section>
 {/if}
@@ -120,7 +130,15 @@
     font-size: 1.5em;
   }
 
-  .highlight {
-    align-self: center;
+  .result {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5em;
+    color: var(--accent);
+  }
+
+  .result svg {
+    width: 1.2em;
   }
 </style>
