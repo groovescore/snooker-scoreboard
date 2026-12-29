@@ -360,7 +360,7 @@
   .grid-container :global(.score-card) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 2.6em minmax(0, 1fr) 2.7em 9dvh;
+    grid-template-rows: 2.6em minmax(0, 1fr) 2.7em clamp(9dvh, 44px, 14dvh);
     gap: .7dvh;
     padding-block: var(--pad);
   }
