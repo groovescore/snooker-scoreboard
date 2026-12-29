@@ -23,7 +23,7 @@
 
 <div class={['score-card', player.pid === 0 ? 'left' : 'right', { active }]}
      onclick={() => { if (can_end_turn) game.end_turn(); }}>
-  <div>{player.name}</div>
+  <div class='name' title={player.name}>{player.name}</div>
   <div>{player.frame_wins}</div>
   <div class='score-card-points'>{player.points}</div>
   <div>{active ? player.cur_break : `(${player.last_break})`}</div>
@@ -47,6 +47,12 @@
 </div>
 
 <style>
+  .name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .double-button {
     display: grid;
     grid-template-columns: 50% 50%;

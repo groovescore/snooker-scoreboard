@@ -307,20 +307,26 @@
     background: black;
   }
 
-  .scoreboard {
-    color: white;
-    font-family: sans-serif;
-    /* https://css-tricks.com/fitting-text-to-a-container */
-    font-size: 2vw;
-    text-align: center;
-    text-transform: uppercase;
+  :global(body:has(main.scoreboard)) {
+    margin: 0;
   }
 
-  .scoreboard :global(.grid-container) {
+  .grid-container {
+    --gap: min(1.45vw, 2dvh);
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: auto auto auto;
-    gap: 2vmin;
+    grid-template-areas:
+      'left middle right'
+      'controls controls controls';
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--gap);
+    padding: var(--gap);
+    box-sizing: border-box;
+    height: 100dvh;
+    color: white;
+    font: min(2vw, 3.2dvh)/1.1 sans-serif;
+    text-align: center;
+    text-transform: uppercase;
   }
 
   .scoreboard :global(:where(.grid-container) > *) {
@@ -332,24 +338,22 @@
   }
 
   .scoreboard :global(.left) {
-    grid-row: 1;
-    grid-column: 1;
+    grid-area: left;
   }
 
   .scoreboard :global(.middle) {
-    grid-row: 1;
-    grid-column: 2;
+    grid-area: middle;
   }
 
   .scoreboard :global(.right) {
-    grid-row: 1;
-    grid-column: 3;
+    grid-area: right;
   }
 
   .scoreboard :global(.score-card) {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr 1fr 3fr 1fr 1fr 1fr;
+    align-items: center;
   }
 
   .scoreboard :global(.card-button) {

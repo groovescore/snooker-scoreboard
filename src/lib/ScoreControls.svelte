@@ -12,6 +12,7 @@
   let { game, editing }: Props = $props();
 </script>
 
+<div class='controls'>
 <div class='button-bar'>
   <div>{editing ? 'Ball count' : 'Pot'}</div>
   {#each [1,2,3,4,5,6,7] as value}
@@ -44,18 +45,26 @@
   {/if}
   <div></div>
 </div>
+</div>
 
 <style>
-  .button-bar {
-    grid-column: 1 / 4;
+  .controls {
+    grid-area: controls;
     display: grid;
-    grid-template-columns: repeat(9, 1fr);
-    grid-template-rows: 1fr;
-    gap: 2vmin;
-    align-items: center;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+    padding: var(--gap);
   }
 
-  .button-bar > * {
-    overflow-x: hidden;
+  .button-bar {
+    --spacing: min(.85vw, 1.4dvh);
+    display: grid;
+    /* Mirror the label column to centre brown. Limit the whole row so
+       wide screens don't spread the balls apart once height limits them. */
+    grid-template-columns: minmax(0, 1.18fr) repeat(7, minmax(0, 1fr)) minmax(0, 1.18fr);
+    width: min(100%, 9.36 * 14dvh + 8 * var(--spacing));
+    gap: var(--spacing);
+    justify-self: center;
+    align-items: center;
   }
 </style>
