@@ -365,7 +365,7 @@
     padding-block: var(--pad);
   }
 
-  .grid-container :global(button) {
+  .grid-container :global(:where(button)) {
     font: inherit;
     color: inherit;
     cursor: pointer;
