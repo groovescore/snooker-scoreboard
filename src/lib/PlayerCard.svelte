@@ -13,63 +13,108 @@
 
   let { game, player, editing }: Props = $props();
   const active: boolean = $derived(game.state.is_current_player(player.pid));
-  const can_end_turn: boolean = $derived(!editing && active && game.state.can_end_turn());
-
-  function edit_points(amount: number): void {
-    if (game.state.can_player_edit_points(player.pid, amount))
-      game.edit_points(player.pid, amount);
-  }
+  const side: string = $derived(player.pid === 0 ? 'left' : 'right');
 </script>
 
-<div class={['score-card', player.pid === 0 ? 'left' : 'right', { active }]}
-     onclick={() => { if (can_end_turn) game.end_turn(); }}>
-  <div class='name' title={player.name}>{player.name}</div>
-  <div>{player.frame_wins}</div>
-  <div class='score-card-points'>{player.points}</div>
-  <div>{active ? player.cur_break : `(${player.last_break})`}</div>
-  <div class={['score-card-break', { unavailable: !active }]}>
-    <Break balls={active ? player._cur_break : player._last_break} />
-  </div>
-  {#if editing}
-    <div class='double-button'>
-      <div class='card-button' onclick={() => edit_points(-1)}>&ndash;</div>
-      <div class='card-button' onclick={() => edit_points(1)}>+</div>
-    </div>
-  {:else if can_end_turn}
-    <div title='Shortcut: [space]' class='card-button'>End turn</div>
-  {:else if game.state.is_game_winner(player.pid)}
-    <div class='highlight'>Game Winner</div>
-  {:else if game.state.is_frame_winner(player.pid)}
-    <div class='highlight'>Frame Winner</div>
-  {:else}
-    <div></div>
-  {/if}
-</div>
+{#snippet score()}
+  <span class='player'>
+    <strong class='name' title={player.name}>{player.name}</strong>
+    <span class='frames'>Frames <b>{player.frame_wins}</b></span>
+  </span>
+  <span class='points' style:--digits={String(player.points).length}>{player.points}</span>
+  <span class='break'>
+    <span>{active ? 'Break' : 'Last break'} <b>{active ? player.cur_break : player.last_break}</b></span>
+    <span class={['balls', { dim: !active }]}>
+      <Break balls={active ? player._cur_break : player._last_break} />
+    </span>
+  </span>
+{/snippet}
+
+{#if !editing && active && game.state.can_end_turn()}
+  <button class='panel score-card active {side}' title='Shortcut: [space]' onclick={() => game.end_turn()}>
+    {@render score()}
+    <span class='control'>End turn <span aria-hidden='true'>→</span></span>
+  </button>
+{:else}
+  <section class={['panel', 'score-card', side, { active }]}>
+    {@render score()}
+    {#if editing}
+      <div class='adjust'>
+	<button class='control' aria-label='Subtract point from {player.name}'
+		disabled={!game.state.can_player_edit_points(player.pid, -1)}
+		onclick={() => game.edit_points(player.pid, -1)}>−</button>
+	<button class='control' aria-label='Add point to {player.name}'
+		disabled={!game.state.can_player_edit_points(player.pid, 1)}
+		onclick={() => game.edit_points(player.pid, 1)}>+</button>
+      </div>
+    {:else if game.state.is_game_winner(player.pid)}
+      <span class='highlight'>Game winner</span>
+    {:else if game.state.is_frame_winner(player.pid)}
+      <span class='highlight'>Frame winner</span>
+    {/if}
+  </section>
+{/if}
 
 <style>
+  .panel {
+    padding-inline: var(--pad);
+  }
+
+  .panel.score-card.active {
+    border: 3px solid var(--accent);
+    padding: calc(var(--pad) - 2px);
+  }
+
+  .player, .break {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: .15em;
+  }
+
   .name {
+    font-size: 1.28em;
+    letter-spacing: -.025em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .double-button {
+  .frames, .break {
+    color: var(--muted);
+    font-size: .88em;
+  }
+
+  b {
+    color: var(--ink);
+    margin-left: .2em;
+  }
+
+  .points {
+    align-self: center;
+    font-size: min(15vw, 20dvh, 48vw / var(--digits));
+    line-height: 1.15;
+    letter-spacing: -.06em;
+    font-weight: 720;
+  }
+
+  .balls {
+    height: 1.2em;
+    white-space: nowrap;
+  }
+
+  .dim {
+    filter: brightness(50%);
+  }
+
+  .adjust {
     display: grid;
-    grid-template-columns: 50% 50%;
-    grid-template-rows: 100%;
-    border-radius: inherit;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap);
+    font-size: 1.5em;
   }
 
-  .score-card-points {
-    font-size: 300%;
-    font-weight: bold;
-  }
-
-  .score-card-break {
-    overflow-x: hidden;
-  }
-
-  .score-card.active {
-    border-color: white;
+  .highlight {
+    align-self: center;
   }
 </style>
