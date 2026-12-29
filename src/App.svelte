@@ -8,14 +8,14 @@
   import SettingsPage from './lib/Settings.svelte';
   import { Settings } from './lib/Settings.ts';
   import About from './lib/About.svelte';
-  import Ball from './lib/Ball.svelte';
-  import Break from './lib/Break.svelte';
+  import PlayerCard from './lib/PlayerCard.svelte';
+  import MatchPanel from './lib/MatchPanel.svelte';
+  import ScoreControls from './lib/ScoreControls.svelte';
   import GameMenu from './lib/GameMenu.svelte';
   import Statistics from './lib/Statistics.svelte';
   import { Game } from './lib/Game.svelte.ts';
   import { Options } from './lib/Options.svelte.ts';
   import { SaveGame } from './lib/SaveGame.svelte.ts';
-  import type { Player } from './lib/Player.ts';
   import type { SaveGameId } from './lib/SaveGame.svelte.ts';
 
   const saveprefix: string = 'groovescore';
@@ -128,18 +128,6 @@
     ui_page = 'edit';
   }
 
-  // ui actions, each need to handle undo
-  function ui_click_player(player: Player): void {
-    // FIXME: don't duplicate the conditions here and in html
-    if (game.state.is_current_player(player.pid) && game.state.can_end_turn())
-      game.end_turn();
-  }
-
-  function ui_player_edit_points(pid: number, amount: number): void {
-    if (game.state.can_player_edit_points(pid, amount))
-      game.edit_points(pid, amount);
-  }
-
   function ui_new_frame(): void {
     if (!game.state.can_new_frame())
       return;
@@ -147,22 +135,6 @@
     game.new_frame();
 
     ui_page = 'play';
-  }
-
-  function id_to_pos_style(id: number): string {
-    if (id === 0)
-      return 'left';
-    else
-      return 'right';
-  }
-
-  function ui_score_card_player_style(player: Player): string {
-    let active: string = '';
-
-    if (game.state.is_current_player(player.pid))
-      active = 'active';
-
-    return `${active} ${id_to_pos_style(player.pid)}`;
   }
 
   // UI key events
@@ -299,16 +271,6 @@
 
 <svelte:window onkeydown={ui_key_down} />
 
-{#snippet points_label()}
-  <div>
-    Points
-    <div>(Remaining {game.state.num_points()})</div>
-    {#if game.save_failed}
-      <div class='highlight' role='alert'>Game not saved</div>
-    {/if}
-  </div>
-{/snippet}
-
 {#if is_shell_page(ui_page)}
   <AppShell page={ui_page} on_navigate={ui_navigate} on_resume={can_resume ? ui_resume_game : undefined}>
     {#if ui_page === 'setup'}
@@ -325,157 +287,14 @@
   </AppShell>
 {:else}
 <main class="scoreboard">
-  {#if ui_page === 'play'}
-    <div class='grid-container'>
-      <div class='score-card middle' onclick={ui_show_menu}>
-	<div>{ live_update(game.state.get_frame_time()) }</div>
-	<div>Frames ({game.state.max_frames ? game.state.max_frames : game.state.num_frames})</div>
-	{@render points_label()}
-	<div>Break</div>
-	{#if game.state.respot_black}
-	  <div class='highlight'>re-spot black</div>
-	{:else}
-	  <div></div>
-	{/if}
-	<div class='card-button'>Menu</div>
-      </div>
-      {#each game.state.get_players() as player (player.pid)}
-	<div class='score-card {ui_score_card_player_style(player)}' onclick={() => ui_click_player(player)}>
-	  <div>{player.name}</div>
-	  <div>{player.frame_wins}</div>
-	  <div class='score-card-points'>{player.points}</div>
-	  {#if game.state.is_current_player(player.pid)}
-	    <div>{player.cur_break}</div>
-	    <div class='score-card-break'><Break balls={player._cur_break}></Break></div>
-	  {:else}
-	    <div>({player.last_break})</div>
-	    <div class='score-card-break unavailable'><Break balls={player._last_break}></Break></div>
-	  {/if}
-	  {#if game.state.is_current_player(player.pid) && game.state.can_end_turn()}
-	    <div title='Shortcut: [space]' class='card-button'>End turn</div>
-	  {:else if game.state.is_game_winner(player.pid)}
-	    <div class='highlight'>Game Winner</div>
-	  {:else if game.state.is_frame_winner(player.pid)}
-	    <div class='highlight'>Frame Winner</div>
-	  {:else}
-	    <div></div>
-	  {/if}
-	</div>
-      {/each}
-
-      <div class='button-bar'>
-	<div class='label'>Pot</div>
-	{#each [1,2,3,4,5,6,7] as value}
-	  <Ball title='Shortcut: {value}'
-		value={value}
-		active={game.state.can_pot_ball(value)}
-		action={() => game.pot_ball(value)}>
-	    {value}
-	  </Ball>
-	{/each}
-	<div class='label'></div>
-      </div>
-
-      <div class='button-bar'>
-	<div class='label'>Undo</div>
-	<Ball title='Shortcut: z'
-	      value={0}
-	      active={game.can_undo}
-	      action={() => game.undo()}>
-	  &#x21b6;
-	</Ball>
-	<Ball title='Shortcut: y'
-	      value={0}
-	      active={game.can_redo}
-	      action={() => game.redo()}>
-	  &#x21b7;
-	</Ball>
-
-	<div class='label'>Foul</div>
-	{#each [4,5,6,7] as value}
-	  <Ball title='Shortcut: f followed by {value}'
-		value={0}
-		active={game.state.can_commit_foul(value)}
-		action={() => game.commit_foul(value)}>
-	    {value}
-	  </Ball>
-	{/each}
-	<div class='label'></div>
-      </div>
-    </div>
-  {:else}
-    <div class='grid-container'>
-      <div class='score-card middle' onclick={ui_goto_play_page}>
-	<div>{ live_update(game.state.get_frame_time()) }</div>
-	<div>Frames ({game.state.max_frames ? game.state.max_frames : game.state.num_frames})</div>
-	{@render points_label()}
-	<div>Break</div>
-	<div></div>
-	<div title='Shortcut: [ESC]' class='card-button'>Continue play</div>
-      </div>
-      {#each game.state.get_players() as player (player.pid)}
-	<div class='score-card {ui_score_card_player_style(player)}'>
-	  <div>{player.name}</div>
-	  <div>{player.frame_wins}</div>
-	  <div class='score-card-points'>{player.points}</div>
-	  {#if game.state.is_current_player(player.pid)}
-	    <div>{player.cur_break}</div>
-	    <div class='score-card-break'><Break balls={player._cur_break}></Break></div>
-	  {:else}
-	    <div>({player.last_break})</div>
-	    <div class='score-card-break unavailable'><Break balls={player._last_break}></Break></div>
-	  {/if}
-	  <div class='double-button'>
-	    <div class='card-button' onclick={() => ui_player_edit_points(player.pid, -1)}>&ndash;</div>
-	    <div class='card-button' onclick={() => ui_player_edit_points(player.pid, 1)}>+</div>
-	  </div>
-	</div>
-      {/each}
-
-      <div class='button-bar'>
-	<div class='label'>Ball count</div>
-	{#each [1,2,3,4,5,6,7] as value}
-	  <Ball value={value}
-		active={false}>
-	    {game.state.num_balls(value)}
-	  </Ball>
-	{/each}
-	<div class='label'></div>
-      </div>
-      <div class='button-bar'>
-	<div class='label'>Undo</div>
-	<Ball title='Shortcut: z'
-	      value={0}
-	      active={game.can_undo}
-	      action={() => game.undo()}>
-	  &#x21b6;
-	</Ball>
-	<Ball title='Shortcut: y'
-	      value={0}
-	      active={game.can_redo}
-	      action={() => game.redo()}>
-	  &#x21b7;
-	</Ball>
-	<div class='label'></div>
-	<div class='label'></div>
-	<div class='label'>Adjust ball count</div>
-	<Ball title='Shortcut: -'
-	      value={0}
-	      active={game.state.can_minus_balls()}
-	      action={() => game.minus_balls()}>
-	  &ndash;
-	</Ball>
-	<Ball title='Shortcut: +'
-	      value={0}
-	      active={game.state.can_plus_balls()}
-	      action={() => game.plus_balls()}>
-	  +
-	</Ball>
-	<div class='label'></div>
-      </div>
-    </div>
-
-  {/if}
+  <div class='grid-container'>
+    <MatchPanel {game} editing={ui_page === 'edit'} frame_time={live_update(game.state.get_frame_time())}
+		on_menu={ui_show_menu} on_continue={ui_goto_play_page} />
+    {#each game.state.get_players() as player (player.pid)}
+      <PlayerCard {game} {player} editing={ui_page === 'edit'} />
+    {/each}
+    <ScoreControls {game} editing={ui_page === 'edit'} />
+  </div>
 
   <GameMenu bind:show={show_menu} {game} on_edit={ui_goto_edit_page} on_new_frame={ui_new_frame}
 	    on_stats={ui_show_stats} on_fullscreen={ui_toggle_fullscreen} on_leave={ui_leave_game} />
@@ -527,49 +346,16 @@
     grid-column: 3;
   }
 
-  .score-card {
+  .scoreboard :global(.score-card) {
     display: grid;
     grid-template-columns: 1fr;
     grid-template-rows: 1fr 1fr 3fr 1fr 1fr 1fr;
-  }
-
-  .double-button {
-    display: grid;
-    grid-template-columns: 50% 50%;
-    grid-template-rows: 100%;
-    border-radius: inherit;
-  }
-
-  .score-card-points {
-    font-size: 300%;
-    font-weight: bold;
-  }
-
-  .score-card-break {
-    overflow-x: hidden;
   }
 
   .scoreboard :global(.card-button) {
     background-image: linear-gradient(30deg, gray, white);
     border-radius: inherit;
     color: black;
-  }
-
-  .button-bar {
-    grid-column: 1 / 4;
-    display: grid;
-    grid-template-columns: repeat(9, 1fr);
-    grid-template-rows: 1fr;
-    gap: 2vmin;
-    align-items: center;
-  }
-
-  .button-bar > * {
-    overflow-x: hidden;
-  }
-
-  .active {
-    border-color: white;
   }
 
   .scoreboard :global(.highlight) {
