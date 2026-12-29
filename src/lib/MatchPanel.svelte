@@ -21,16 +21,17 @@
     Points remaining
   </div>
   <div class='status'>
-    {#if game.state.max_frames}
-      Best of {game.state.max_frames}
-    {:else}
-      Frames played {game.state.num_frames}
-    {/if}
-    {#if game.state.respot_black}
-      <div class='highlight'>Re-spot black</div>
-    {/if}
+    <div>
+      {#if game.state.max_frames}
+	Best of {game.state.max_frames}
+      {:else}
+	Frames played {game.state.num_frames}
+      {/if}
+    </div>
     {#if game.save_failed}
-      <div class='highlight' role='alert'>Game not saved</div>
+      <div class='warning' role='alert'>Game not saved</div>
+    {:else if game.state.respot_black}
+      <div class='respotted'>Respotted black</div>
     {/if}
   </div>
   {#if editing}
@@ -62,8 +63,18 @@
     font-size: .9em;
   }
 
-  .status:has(.highlight) {
-    font-size: .8em;
+  .status {
+    display: grid;
+    grid-template-rows: repeat(2, 1.1em);
+    gap: .25em;
+  }
+
+  .warning {
+    color: #ffcb88;
+  }
+
+  .respotted {
+    color: var(--accent);
   }
 
   strong {

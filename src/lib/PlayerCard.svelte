@@ -40,7 +40,13 @@
   </span>
 {/snippet}
 
-{#if !editing && active && game.state.can_end_turn()}
+{#if !editing && game.state.can_select_player(player.pid)}
+  <button class='panel score-card {side}' title={player.pid === 0 ? 'Shortcut: ←' : 'Shortcut: →'}
+	  onclick={() => game.select_player(player.pid)}>
+    {@render score()}
+    <span class='control'>Play first</span>
+  </button>
+{:else if !editing && active && game.state.can_end_turn()}
   <button class='panel score-card active {side}' title='Shortcut: [space]' onclick={() => game.end_turn()}>
     {@render score()}
     <span class='control'>

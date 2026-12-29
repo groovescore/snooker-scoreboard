@@ -6,6 +6,7 @@ import { Game } from './Game.svelte.ts';
 import { SaveGame } from './SaveGame.svelte.ts';
 import type { Options } from './Options.svelte.ts';
 import type { SavedGame } from './save-format.ts';
+import type { SavedState } from './State.ts';
 import { version } from '../../package.json';
 import { new_options, setup_storage } from './test-utils.ts';
 
@@ -18,6 +19,51 @@ function new_game(options: Options = new_options()): { game: Game, key: string }
   saves.reload();
   return { game, key: saves.saved_games[0].key };
 }
+
+it('saves the player choice on a respotted black as a separate undo step', () => {
+  const { game, key } = new_game();
+  while (game.state.num_balls(0) > 1)
+    game.minus_balls();
+  game.edit_points(1, 7);
+  const before: SavedState = game.state.snapshot();
+  game.pot_ball(7);
+  const pending: SavedState = game.state.snapshot();
+  game.select_player(0);
+
+  const loaded: Game = new Game();
+  expect(loaded.load(key)).toBe(true);
+  expect(loaded.state.is_current_player(0)).toBe(true);
+  loaded.end_turn();
+  loaded.pot_ball(7);
+  expect(loaded.state.is_frame_winner(1)).toBe(true);
+  loaded.undo();
+  expect(loaded.state.respot_black).toBe(true);
+  expect(loaded.state.is_current_player(1)).toBe(true);
+  loaded.undo();
+  expect(loaded.state.is_current_player(0)).toBe(true);
+  loaded.undo();
+
+  const resumed: Game = new Game();
+  expect(resumed.load(key)).toBe(true);
+  expect(resumed.state.snapshot()).toEqual(pending);
+  const stored: string | null = localStorage.getItem(key);
+  resumed.select_player(2);
+  resumed.pot_ball(7);
+  resumed.commit_foul(7);
+  resumed.pot_free_ball();
+  resumed.end_turn();
+  expect(localStorage.getItem(key)).toBe(stored);
+  expect(resumed.can_redo).toBe(true);
+  resumed.undo();
+  expect(resumed.state.snapshot()).toEqual(before);
+  resumed.redo();
+  expect(resumed.state.snapshot()).toEqual(pending);
+  resumed.redo();
+  expect(resumed.state.is_current_player(0)).toBe(true);
+  resumed.redo();
+  resumed.redo();
+  expect(resumed.state.is_frame_winner(1)).toBe(true);
+});
 
 it('retries a failed initial save on the first shot', () => {
   vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
