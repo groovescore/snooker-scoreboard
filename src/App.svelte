@@ -10,7 +10,8 @@
   import About from './lib/About.svelte';
   import Ball from './lib/Ball.svelte';
   import Break from './lib/Break.svelte';
-  import Dialog from './lib/Dialog.svelte';
+  import GameMenu from './lib/GameMenu.svelte';
+  import Statistics from './lib/Statistics.svelte';
   import { Game } from './lib/Game.svelte.ts';
   import { Options } from './lib/Options.svelte.ts';
   import { SaveGame } from './lib/SaveGame.svelte.ts';
@@ -113,7 +114,6 @@
   }
 
   function ui_leave_game(page: 'setup' | 'settings'): void {
-    ui_close_dialogs();
     options.reload();
     savegame.reload();
 
@@ -191,8 +191,8 @@
 
     let modifier: string = ui_key_modifier_get();
 
-    // Any keypress in a dialog closes the dialog and gets ignored otherwise
-    if (ui_close_dialogs())
+    // Leave focus navigation, button activation and Escape to the dialog.
+    if (show_menu || show_stats)
       return;
 
     if (is_shell_page(ui_page))
@@ -293,21 +293,6 @@
 
   function ui_show_stats() {
     show_stats = true;
-  }
-
-  function ui_close_dialogs(): boolean {
-    if (!show_menu && !show_stats)
-      return false;
-
-    show_menu = false;
-    show_stats = false;
-
-    return true;
-  }
-
-  function ui_end_frame() {
-    if (game.state.can_end_frame())
-      game.end_frame();
   }
 
 </script>
@@ -492,69 +477,9 @@
 
   {/if}
 
-  <Dialog bind:show={show_menu}>
-    <div class='dialog'>
-      <div class='menu'>
-	<div class='menu-column'>
-	  <div title='Shortcut: s' class='menu-button' onclick={ui_show_stats}>Statistics</div>
-	  <div title='Shortcut: e' class='menu-button' onclick={ui_goto_edit_page}>Edit</div>
-	  <div title='Shortcut: FIXME' class='menu-button {game.state.can_end_frame() ? "" : "unavailable"}' onclick={ui_end_frame}>End frame</div>
-	  <div title='Shortcut: FIXME' class='menu-button {game.state.can_new_frame() ? "" : "unavailable"}' onclick={ui_new_frame}>New frame</div>
-	</div>
-	<div class='menu-column'>
-	  <div class='menu-button' onclick={ui_toggle_fullscreen}>Full screen</div>
-	  <div class='menu-button' onclick={() => ui_leave_game('setup')}>Main screen</div>
-	  <div class='menu-button' onclick={() => ui_leave_game('settings')}>Settings</div>
-	  {#if game.state.can_pot_free_ball()}
-	    <div title='Shortcut: 8' class='menu-button' onclick={() => game.pot_free_ball()}>Pot free ball {game.state.free_ball_value()}</div>
-	  {:else}
-	    <div class='menu-button unavailable'>Pot free ball 0</div>
-	  {/if}
-	</div>
-      </div>
-    </div>
-  </Dialog>
-
-  <Dialog bind:show={show_stats}>
-    <div class='dialog'>
-      <div class='stats'>
-	<div class='stats-column middle'>
-	  <div class='stats-heading'>Player</div>
-	  <div>&nbsp;</div>
-	  <div class='stats-heading'>Game statistics</div>
-
-	  <div>Frames ({game.state.max_frames ? game.state.max_frames : game.state.num_frames})</div>
-	  <div>Highest break</div>
-	  <div>Balls potted</div>
-	  <div>Time since last pot</div>
-	  <div>&nbsp;</div>
-
-	  <div class='stats-heading'>Frame statistics</div>
-	  <div>Highest break</div>
-	  <div>Balls potted</div>
-	  <div>Average shot time</div>
-	</div>
-	{#each game.state.get_players() as player (player.pid)}
-	  <div class='stats-column {id_to_pos_style(player.pid)}'>
-	    <div class='stats-name'>{player.name}</div>
-	    <div>&nbsp;</div>
-	    <div>&nbsp;</div>
-
-	    <div>{player.frame_wins}</div>
-	    <div>{player.game_high_break}</div>
-	    <div>{player.game_balls}</div>
-	    <div>{live_update(player.time_since_last_pot)}</div>
-	    <div>&nbsp;</div>
-
-	    <div>&nbsp;</div>
-	    <div>{player.frame_high_break}</div>
-	    <div>{player.frame_balls}</div>
-	    <div>{player.frame_shot_time}</div>
-	  </div>
-	{/each}
-      </div>
-    </div>
-  </Dialog>
+  <GameMenu bind:show={show_menu} {game} on_edit={ui_goto_edit_page} on_new_frame={ui_new_frame}
+	    on_stats={ui_show_stats} on_fullscreen={ui_toggle_fullscreen} on_leave={ui_leave_game} />
+  <Statistics bind:show={show_stats} state={game.state} {live_update} />
 </main>
 {/if}
 
@@ -570,64 +495,6 @@
     font-size: 2vw;
     text-align: center;
     text-transform: uppercase;
-  }
-
-  .menu {
-    display: grid;
-    grid-template-columns: 3fr 3fr;
-    grid-template-rows: auto auto;
-    color: white;
-  }
-
-  .menu > * {
-    background-color: #155843;
-    border-style: solid;
-    border-color: transparent;
-    border-radius: 2vmin;
-    border-width: 0.5vmin;
-  }
-
-  .menu-column {
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(4, 1fr);
-    gap: 2vmin;
-  }
-
-  .menu-button {
-    background-image: linear-gradient(30deg, gray, white);
-    border-radius: inherit;
-    color: black;
-  }
-
-  .dialog {
-    background-color: #155843;
-    color: white;
-    border-style: solid;
-    border-color: transparent;
-    border-radius: 2vmin;
-    border-width: 0.5vmin;
-  }
-
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: auto auto auto;
-    text-transform: none;
-  }
-
-  .stats-column {
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(12, 1fr);
-  }
-
-  .stats-name {
-    text-transform: uppercase;
-  }
-
-  .stats-heading {
-    font-weight: bold;
   }
 
   .scoreboard :global(.grid-container) {
