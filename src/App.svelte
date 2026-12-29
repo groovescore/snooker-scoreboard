@@ -382,6 +382,11 @@
     padding: 0;
   }
 
+  .grid-container :global(.score-card .control svg) {
+    width: 1.2em;
+    color: var(--accent);
+  }
+
   @media (hover: hover) {
     .grid-container :global(button.control:enabled:hover),
     .grid-container :global(button:hover .control) {

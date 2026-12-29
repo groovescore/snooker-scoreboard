@@ -72,9 +72,4 @@
     color: var(--ink);
     font-size: 2em;
   }
-
-  svg {
-    width: 1.2em;
-    color: var(--accent);
-  }
 </style>

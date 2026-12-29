@@ -33,7 +33,13 @@
 {#if !editing && active && game.state.can_end_turn()}
   <button class='panel score-card active {side}' title='Shortcut: [space]' onclick={() => game.end_turn()}>
     {@render score()}
-    <span class='control'>End turn <span aria-hidden='true'>→</span></span>
+    <span class='control'>
+      <svg viewBox='0 0 24 24' aria-hidden='true'>
+	<path d='M3 7h18M17 3l4 4-4 4M21 17H3M7 13l-4 4 4 4' fill='none' stroke='currentColor' stroke-width='2'
+	      stroke-linecap='round' stroke-linejoin='round' />
+      </svg>
+      End turn
+    </span>
   </button>
 {:else}
   <section class={['panel', 'score-card', side, { active }]}>
