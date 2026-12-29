@@ -29,7 +29,13 @@
       {/if}
     </div>
     {#if game.save_failed}
-      <div class='warning' role='alert'>Game not saved</div>
+      <div class='warning' role='alert'>
+	<svg viewBox='0 0 24 24' aria-hidden='true'>
+	  <path d='M12 3L2 21h20L12 3zM12 10v4m0 3v.1' fill='none' stroke='currentColor'
+		stroke-width='2' stroke-linecap='round' stroke-linejoin='round' />
+	</svg>
+	Game not saved
+      </div>
     {:else if game.state.respot_black}
       <div class='respotted'>Respotted black</div>
     {/if}
@@ -70,7 +76,15 @@
   }
 
   .warning {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35em;
     color: #ffcb88;
+  }
+
+  .warning svg {
+    width: 1.1em;
   }
 
   .respotted {
