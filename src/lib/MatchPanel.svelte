@@ -24,7 +24,7 @@
     {#if game.state.max_frames}
       Best of {game.state.max_frames}
     {:else}
-      Frames played: {game.state.num_frames}
+      Frames played {game.state.num_frames}
     {/if}
     {#if game.state.respot_black}
       <div class='highlight'>Re-spot black</div>
