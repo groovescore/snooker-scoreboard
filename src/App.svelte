@@ -158,6 +158,11 @@
   }
 
   function ui_key_down(event: KeyboardEvent) {
+    // Space ends the turn even if the last scoring button still has focus.
+    // Don't also activate that button on keyup.
+    if (ui_page === 'play' && !show_menu && !show_stats && event.key === ' ')
+      event.preventDefault();
+
     if (event.repeat)
       return;
 
@@ -303,16 +308,20 @@
 {/if}
 
 <style>
-  :root:has(main.scoreboard) {
-    background: black;
-  }
-
   :global(body:has(main.scoreboard)) {
     margin: 0;
   }
 
   .grid-container {
     --gap: min(1.45vw, 2dvh);
+    --pad: min(2vw, 2.4dvh);
+    --radius: min(20px, 3vmin);
+    --surface: #102b26;
+    --control: #20453d;
+    --ink: #f3faf7;
+    --accent: #a4f6c2;
+    --muted: #abc6bd;
+    --line: rgb(255 255 255 / 16%);
     display: grid;
     grid-template-areas:
       'left middle right'
@@ -323,18 +332,17 @@
     padding: var(--gap);
     box-sizing: border-box;
     height: 100dvh;
-    color: white;
-    font: min(2vw, 3.2dvh)/1.1 sans-serif;
+    background: #061612;
+    color: var(--ink);
+    font: 600 min(2vw, 3.2dvh)/1.1 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
     text-align: center;
-    text-transform: uppercase;
   }
 
-  .scoreboard :global(:where(.grid-container) > *) {
-    background-color: #155843;
-    border-style: solid;
-    border-color: transparent;
-    border-radius: 2vmin;
-    border-width: 0.5vmin;
+  .grid-container :global(.panel) {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
   }
 
   .scoreboard :global(.left) {
@@ -349,26 +357,52 @@
     grid-area: right;
   }
 
-  .scoreboard :global(.score-card) {
+  .grid-container :global(.score-card) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 1fr 1fr 3fr 1fr 1fr 1fr;
+    grid-template-rows: 2.6em minmax(0, 1fr) 2.7em 9dvh;
+    gap: .7dvh;
+    padding-block: var(--pad);
+  }
+
+  .grid-container :global(button) {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .grid-container :global(.control) {
+    display: flex;
     align-items: center;
+    justify-content: center;
+    gap: .5em;
+    background: var(--control);
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius) * .62);
+    padding: 0;
   }
 
-  .scoreboard :global(.card-button) {
-    background-image: linear-gradient(30deg, gray, white);
-    border-radius: inherit;
-    color: black;
+  @media (hover: hover) {
+    .grid-container :global(button.control:enabled:hover),
+    .grid-container :global(button:hover .control) {
+      border-color: var(--accent);
+    }
   }
 
-  .scoreboard :global(.highlight) {
-    font-weight: bold;
-    color: orange;
+  .grid-container :global(button:focus-visible) {
+    outline: 3px solid #86bfff;
+    outline-offset: -3px;
   }
 
-  .scoreboard :global(.unavailable) {
-    filter: brightness(50%);
-    -webkit-filter: brightness(50%); /* https://caniuse.com/css-filters */
+  .grid-container :global(button:disabled) {
+    cursor: default;
+  }
+
+  .grid-container :global(.control:disabled) {
+    opacity: .38;
+  }
+
+  .grid-container :global(.highlight) {
+    color: #ffcb88;
   }
 </style>
