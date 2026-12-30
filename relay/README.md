@@ -1,0 +1,21 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
+
+# grooverelay
+
+Standalone Python package for the Groovescore live score relay. The module
+currently prints its installed version; it does not yet open a socket.
+
+## Development
+
+From this directory, using Python 3.13 or newer:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e .
+python -m grooverelay
+```
+
+The package lives in `src/grooverelay/`. Tests and prototype clients will
+live alongside `src/` in `tests/` and `tools/`, respectively.
