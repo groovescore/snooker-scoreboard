@@ -24,7 +24,7 @@ Stop the standalone relay with Ctrl-C or SIGTERM on Unix.
 
 ## Try the relay
 
-The Python tools use the default address and send no `Origin` header.
+By default the Python tools connect to loopback without an `Origin` header.
 With the relay running, open two more terminals in `relay/` and activate
 `.venv` in each. Start the publisher in one:
 
@@ -50,6 +50,17 @@ below. Restart just the relay while both tools are running. Both retry
 automatically. A subscriber that reconnects first sees `waiting` until the
 publisher resumes and resends its latest score. The publisher keeps its
 token in memory only, so restarting the publisher creates a new session.
+
+### Hosted relay
+
+Use `--url` in both terminals. Use `wss://` outside loopback to protect
+publishing credentials. Supply the configured origin on the publisher
+only. For example, replacing the host and viewing code as appropriate:
+
+```sh
+python tools/publisher.py --url wss://relay.example.org --origin https://groovescore.app
+python tools/subscriber.py --url wss://relay.example.org ABC123
+```
 
 ## Sessions
 

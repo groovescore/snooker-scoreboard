@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
-"""Publish a repeating sequence of sample scores to the local relay."""
+"""Publish a repeating sequence of sample scores to a relay."""
 
-import argparse
 import json
 from contextlib import suppress
 from itertools import cycle
@@ -11,7 +10,7 @@ from itertools import cycle
 from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import ClientConnection
 
-from client import receive, run
+from client import client_parser, receive, run
 
 
 def snapshot(alice: int, bob: int, active: int, pots: list[int]) -> str:
@@ -35,7 +34,8 @@ def snapshot(alice: int, bob: int, active: int, pots: list[int]) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = client_parser(__doc__)
+    parser.add_argument("--origin", help="publisher Origin header (default: omitted)")
     parser.add_argument("--interval", type=int, default=5, help="seconds between scores (default: 5)")
     args = parser.parse_args()
     if args.interval < 1:
@@ -69,7 +69,7 @@ def main() -> None:
             with suppress(ConnectionClosed):
                 ws.send('{"type":"stop"}')
 
-    run({"type": "create"}, publish)
+    run({"type": "create"}, publish, url=args.url, origin=args.origin)
 
 
 if __name__ == "__main__":

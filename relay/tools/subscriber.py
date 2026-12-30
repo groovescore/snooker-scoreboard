@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
-"""Print state and score updates for a local viewing code."""
+"""Print state and score updates for a viewing code."""
 
-import argparse
 import json
 from contextlib import suppress
 
@@ -11,7 +10,7 @@ from websockets.sync.client import ClientConnection
 
 from grooverelay.protocol import normalize_code
 
-from client import receive, run
+from client import client_parser, receive, run
 
 
 def subscribe(ws: ClientConnection, message: dict) -> None:
@@ -21,10 +20,10 @@ def subscribe(ws: ClientConnection, message: dict) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = client_parser(__doc__)
     parser.add_argument("code", type=normalize_code, help="six-character viewing code")
     args = parser.parse_args()
-    run({"type": "subscribe", "code": args.code}, subscribe)
+    run({"type": "subscribe", "code": args.code}, subscribe, url=args.url)
 
 
 if __name__ == "__main__":
