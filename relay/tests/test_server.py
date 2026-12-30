@@ -1,0 +1,184 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
+
+import asyncio
+import json
+import unittest
+from unittest.mock import patch
+
+from websockets.asyncio.client import ClientConnection, connect
+from websockets.exceptions import ConnectionClosedOK
+
+from grooverelay.server import run_server
+
+
+SCORE = json.dumps({
+    "type": "score",
+    "score": {
+        "players": [
+            {"name": "Alice", "points": 1, "frames": 0},
+            {"name": "Bob", "points": 0, "frames": 0},
+        ],
+        "best_of": 3,
+        "active": 0,
+        "frame_winner": None,
+        "match_winner": None,
+        "points_remaining": 146,
+        "respot_black": False,
+        "break": 1,
+        "break_pots": [1],
+    },
+}, indent=2)
+
+
+class ServerTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        await self.start_server()
+
+    async def start_server(self):
+        self.server = await self.enterAsyncContext(run_server(b"a" * 32, port=0))
+        port = self.server.sockets[0].getsockname()[1]
+        self.uri = f"ws://127.0.0.1:{port}"
+
+    async def client(self, **options) -> ClientConnection:
+        return await self.enterAsyncContext(connect(self.uri, proxy=None, **options))
+
+    async def receive(self, ws: ClientConnection, kind: str) -> dict:
+        raw = await asyncio.wait_for(ws.recv(), 3)
+        message = json.loads(raw)
+        self.assertEqual(message["type"], kind)
+        return message
+
+    async def create(self):
+        publisher = await self.client()
+        await publisher.send('{"type":"create","version":1}')
+        return publisher, await self.receive(publisher, "created")
+
+    async def resume(self, created):
+        publisher = await self.client()
+        await publisher.send(json.dumps({
+            "type": "resume", "version": 1, "token": created["token"],
+        }))
+        ack = await self.receive(publisher, "resumed")
+        self.assertEqual(ack, {
+            "type": "resumed", "code": created["code"], "expires": created["expires"],
+        })
+        return publisher
+
+    async def subscribe(self, code, **options):
+        subscriber = await self.client(**options)
+        await subscriber.send(json.dumps({"type": "subscribe", "version": 1, "code": code}))
+        return subscriber
+
+    async def test_forward_and_cache_original_score(self):
+        publisher, session = await self.create()
+        first = await self.subscribe(session["code"].lower())
+        await self.receive(first, "ready")
+        await publisher.send(SCORE)
+        self.assertEqual(await asyncio.wait_for(first.recv(), 3), SCORE)
+        second = await self.subscribe(session["code"])
+        self.assertEqual(await asyncio.wait_for(second.recv(), 3), SCORE)
+        await publisher.send('{"type":"stop"}')
+        await publisher.close()
+        for subscriber in (first, second, await self.subscribe(session["code"])):
+            await self.receive(subscriber, "stopped")
+        await self.resume(session)
+        await self.receive(first, "ready")
+
+    async def test_unexpected_disconnect_discards_score(self):
+        publisher, session = await self.create()
+        subscriber = await self.subscribe(session["code"])
+        await self.receive(subscriber, "ready")
+        await publisher.send(SCORE)
+        await self.receive(subscriber, "score")
+        await publisher.close()
+        await self.receive(subscriber, "disconnected")
+        late = await self.subscribe(session["code"])
+        await self.receive(late, "disconnected")
+
+    async def test_replacement_does_not_disconnect_successor(self):
+        old, session = await self.create()
+        subscriber = await self.subscribe(session["code"])
+        await self.receive(subscriber, "ready")
+        new = await self.resume(session)
+        await self.receive(subscriber, "ready")
+        await asyncio.wait_for(old.wait_closed(), 3)
+        await new.send(SCORE)
+        await self.receive(subscriber, "score")
+
+    async def test_restart_with_waiting_subscriber(self):
+        publisher, session = await self.create()
+        await publisher.send(SCORE)
+        self.server.close()
+        await self.server.wait_closed()
+        await self.start_server()
+        subscriber = await self.subscribe(session["code"])
+        await self.receive(subscriber, "waiting")
+        resumed = await self.resume(session)
+        await self.receive(subscriber, "ready")
+        await resumed.send(SCORE)
+        await self.receive(subscriber, "score")
+
+    async def test_update_at_expiry(self):
+        publisher, session = await self.create()
+        subscriber = await self.subscribe(session["code"])
+        await self.receive(subscriber, "ready")
+        # Advance wall time without firing the monotonic expiry timer.
+        with patch("grooverelay.session._now_ms", return_value=session["expires"]):
+            await publisher.send(SCORE)
+            await self.receive(subscriber, "expired")
+            await self.receive(publisher, "expired")
+
+    async def test_idle_expiry(self):
+        with patch("grooverelay.session.LIFETIME_MS", 500):
+            publisher, session = await self.create()
+        subscriber = await self.subscribe(session["code"])
+        await self.receive(subscriber, "ready")
+        for ws in (publisher, subscriber):
+            await self.receive(ws, "expired")
+            with self.assertRaises(ConnectionClosedOK):
+                await asyncio.wait_for(ws.recv(), 3)
+        late = await self.subscribe(session["code"])
+        await self.receive(late, "waiting")
+        expired = await self.client()
+        await expired.send(json.dumps({
+            "type": "resume", "version": 1, "token": session["token"],
+        }))
+        await self.receive(expired, "expired")
+
+    async def test_subscriber_cannot_publish(self):
+        publisher, session = await self.create()
+        subscriber = await self.subscribe(session["code"], origin="https://example.org")
+        await self.receive(subscriber, "ready")
+        await subscriber.send(SCORE)
+        await self.receive(subscriber, "error")
+        with self.assertRaises(ConnectionClosedOK):
+            await asyncio.wait_for(subscriber.recv(), 3)
+        other = await self.subscribe(session["code"])
+        await self.receive(other, "ready")
+        await publisher.send(SCORE)
+        await self.receive(other, "score")
+
+    async def test_setup_errors(self):
+        for message, reason, origin in (
+            ('{"type":"create","version":2}', "unsupported_version", None),
+            ('{"type":"create","version":1}', "invalid_origin", "https://example.org"),
+            ('{"type":"resume","version":1,"token":"bad"}', "invalid_token", None),
+            ('{}', "invalid_message", None),
+        ):
+            with self.subTest(reason=reason):
+                ws = await self.client(origin=origin)
+                await ws.send(message)
+                error = await self.receive(ws, "error")
+                self.assertEqual(error["reason"], reason)
+                self.assertIs(error["retryable"], False)
+                with self.assertRaises(ConnectionClosedOK):
+                    await asyncio.wait_for(ws.recv(), 3)
+
+    async def test_invalid_score_not_forwarded(self):
+        publisher, session = await self.create()
+        subscriber = await self.subscribe(session["code"])
+        await self.receive(subscriber, "ready")
+        await publisher.send('{"type":"score","score":{}}')
+        await self.receive(publisher, "error")
+        await self.receive(subscriber, "disconnected")
