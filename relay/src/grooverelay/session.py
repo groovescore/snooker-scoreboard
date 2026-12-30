@@ -21,6 +21,10 @@ class SessionExpired(ValueError):
     """The credential is authentic but its session has expired."""
 
 
+class ReservationUnavailable(Exception):
+    """The relay has no capacity to restore a missing reservation."""
+
+
 class CodeCollision(ValueError):
     """Another valid session reserved this code after a restart."""
 
@@ -84,7 +88,7 @@ class SessionStore:
         payload = f"{code}.{session.expires}.{session.nonce}"
         return session, f"{payload}.{self._sign(payload)}"
 
-    def resume(self, token: str) -> Session:
+    def resume(self, token: str, *, allow_restore: bool = True) -> Session:
         session = self._verify(token)
         now = _now_ms()
         if session.expires <= now:
@@ -93,6 +97,8 @@ class SessionStore:
         # After a restart the first authenticated publisher reserves the code.
         current = self._lookup(session.code, now)
         if current is None:
+            if not allow_restore:
+                raise ReservationUnavailable
             self._sessions[session.code] = session
             return session
         if current != session:

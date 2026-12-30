@@ -4,8 +4,8 @@
 # grooverelay
 
 Prototype of the Groovescore live score relay. It listens on
-`ws://127.0.0.1:8765` by default. Keep access restricted until connection,
-rate and bandwidth limits are in place.
+`ws://127.0.0.1:8765` by default. Review the [resource limits](#resource-limits)
+before exposing it publicly.
 
 ## Development
 
@@ -105,6 +105,61 @@ Run a single process behind a TLS-terminating WebSocket proxy. With
 and start with `python -m grooverelay`. Use a TCP health check; the relay
 does not serve an HTTP health endpoint. On SIGTERM it stops accepting
 connections and closes existing WebSockets.
+
+## Resource limits
+
+All limits are optional environment variables. Values must be positive
+integers. Invalid values prevent startup; unset variables use the defaults.
+The relay logs the effective limits at startup.
+
+| Variable | Default | What counts |
+| --- | ---: | --- |
+| `GROOVERELAY_MAX_CONNECTIONS` | 200 | All open WebSockets, including publishers, subscribers and connections awaiting setup |
+| `GROOVERELAY_MAX_PENDING` | 20 | WebSockets awaiting their first protocol message (10-second timeout) |
+| `GROOVERELAY_MAX_SESSIONS` | 500 | Unexpired viewing code reservations, including stopped and disconnected sessions |
+| `GROOVERELAY_MAX_PUBLISHERS` | 50 | Concurrent publishers across all sessions |
+| `GROOVERELAY_MAX_SUBSCRIBERS_PER_SESSION` | 20 | Subscribers per viewing code, including those waiting for a publisher |
+| `GROOVERELAY_MAX_CREATIONS_PER_MINUTE` | 30 | Successful `create` requests across the relay in the last 60 seconds |
+| `GROOVERELAY_MAX_SCORES_PER_SECOND` | 10 | Accepted `score` messages for one session in the last second |
+
+Limits apply together. For example, 20 publishers with five subscribers
+each use 120 of the 200 connection slots. A waiting subscriber consumes a
+connection slot but does not reserve a session. A publisher that sends
+`stop` frees its publisher slot, not its 24-hour reservation.
+
+The rate limits use sliding windows. Reconnecting does not reset a
+session's score rate or count as a new creation. `stop` is not a score.
+An authenticated replacement can reuse the existing publisher slot, but
+still needs room to open a new connection. After a restart, counters and
+rate windows start empty. Resuming a session the relay no longer knows
+requires a free reservation as well as a publisher slot.
+
+At the connection limit, the relay rejects WebSocket upgrades with HTTP
+503. Other limits return `error` with `retryable: true` and close the
+requesting connection. Exceeding the score rate disconnects that publisher;
+it does not silently drop individual scores. Clients should retry with
+backoff and resend the latest snapshot after resuming.
+
+These limits do not enforce a per-IP quota or cap outbound bandwidth.
+In particular, each score can be forwarded to multiple subscribers.
+
+### Changing limits on Render
+
+In the service's **Environment** settings, add only the overrides you
+need. For example:
+
+```text
+GROOVERELAY_MAX_CONNECTIONS=100
+GROOVERELAY_MAX_PUBLISHERS=25
+GROOVERELAY_MAX_SESSIONS=200
+```
+
+Choose **Save and deploy** to run the existing build with the new settings.
+Check the startup log for the effective values. To restore a default, remove
+that variable and deploy again. Keep `GROOVERELAY_SECRET` unchanged so
+publishers can resume. No source changes are necessary.
+
+## Activity logs
 
 Lifecycle logs include relay-wide totals after each change. For example:
 
