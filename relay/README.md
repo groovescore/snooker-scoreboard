@@ -15,7 +15,8 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e .
 python -m grooverelay
+python -m unittest discover -s tests
 ```
 
-The package lives in `src/grooverelay/`. Tests and prototype clients will
-live alongside `src/` in `tests/` and `tools/`, respectively.
+The package lives in `src/grooverelay/`. The protocol tests in `tests/`
+run without a WebSocket server.
