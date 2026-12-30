@@ -68,9 +68,18 @@ function valid_score(value: unknown): value is LiveScore {
       typeof pot === 'number' && Number.isInteger(pot) && pot >= 1 && pot <= 7);
 }
 
-function valid_session(code: unknown, expires: unknown): boolean {
+function valid_details(code: unknown, expires: unknown): boolean {
   return typeof code === 'string' && normalize_code(code) === code &&
     typeof expires === 'number' && Number.isSafeInteger(expires) && expires > 0;
+}
+
+function valid_credentials(value: Record<'code' | 'expires' | 'token', unknown>): boolean {
+  return valid_details(value.code, value.expires) && typeof value.token === 'string' &&
+    value.token.length > 0 && value.token.length <= max_bytes;
+}
+
+export function is_live_session(value: unknown): value is LiveSession {
+  return fields(value, 'code', 'expires', 'token') && valid_credentials(value);
 }
 
 function valid_message(value: unknown): value is LiveMessage {
@@ -79,10 +88,9 @@ function valid_message(value: unknown): value is LiveMessage {
 
   switch (value.type) {
     case 'created':
-      return fields(value, 'type', 'code', 'expires', 'token') &&
-        valid_session(value.code, value.expires) && typeof value.token === 'string' && value.token.length > 0;
+      return fields(value, 'type', 'code', 'expires', 'token') && valid_credentials(value);
     case 'resumed':
-      return fields(value, 'type', 'code', 'expires') && valid_session(value.code, value.expires);
+      return fields(value, 'type', 'code', 'expires') && valid_details(value.code, value.expires);
     case 'error':
       return fields(value, 'type', 'reason', 'retryable') &&
         typeof value.reason === 'string' && typeof value.retryable === 'boolean';
