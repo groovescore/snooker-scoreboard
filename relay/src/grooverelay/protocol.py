@@ -4,7 +4,6 @@
 """Validate incoming Live score messages independently of the transport."""
 
 import json
-from typing import Literal
 
 VERSION = 1
 MAX_MESSAGE_BYTES = 2048
@@ -115,12 +114,15 @@ def _validate_score(score: object) -> None:
         raise InvalidMessage
 
 
-def parse_update(raw: str | bytes) -> Literal["score", "stop"]:
-    """Return the publisher message type so the original score can be relayed."""
+def parse_update(raw: str | bytes) -> dict[str, object]:
+    """Validate a publisher message after setup."""
     message = _decode(raw)
-    if message == {"type": "stop"}:
-        return "stop"
-    if message.keys() != {"type", "score"} or message["type"] != "score":
-        raise InvalidMessage
-    _validate_score(message["score"])
-    return "score"
+    match message:
+        case {"type": "stop", **extra} if not extra:
+            return message
+        case {"type": "publisher_info", "title": str(title), **extra} if not extra and len(title) <= 64:
+            return message
+        case {"type": "score", "score": score, **extra} if not extra:
+            _validate_score(score)
+            return message
+    raise InvalidMessage

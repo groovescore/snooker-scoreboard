@@ -55,14 +55,29 @@ class Channel:
     session: Session | None = None
     publisher: ServerConnection | None = None
     subscribers: set[asyncio.Event] = field(default_factory=set)
+    info: str | None = None
     message: str = _message("waiting")
+    revision: int = 0
     timer: asyncio.TimerHandle | None = None
     score_times: deque[float] = field(default_factory=deque)
+    info_times: deque[float] = field(default_factory=deque)
+
+    def update_info(self, title: str) -> None:
+        assert self.session is not None
+        info = _message("session_info", title=title, expires=self.session.expires)
+        if info != self.info:
+            self.info = info
+            self.notify()
 
     def update(self, message: str) -> None:
-        # Never wait for a subscriber. A slow sender picks up the latest
-        # state instead of accumulating a queue of obsolete snapshots.
         self.message = message
+        # A forced score refresh can have identical contents.
+        self.revision += 1
+        self.notify()
+
+    def notify(self) -> None:
+        # Never wait for a subscriber. A slow sender picks up the latest
+        # metadata and state instead of accumulating obsolete snapshots.
         for event in self.subscribers:
             event.set()
 
@@ -145,6 +160,7 @@ class Relay:
         channel = self._channel(session.code)
         if channel.session is None:
             channel.session = session
+            channel.update_info("")
             self.session_count += 1
             self._schedule_expiry(session, channel)
             if channel.message == EXPIRED:
@@ -170,7 +186,14 @@ class Relay:
                     return
                 if not isinstance(raw, str):
                     raise protocol.InvalidMessage
-                if protocol.parse_update(raw) == "stop":
+                update = protocol.parse_update(raw)
+                if update["type"] == "publisher_info":
+                    _check_rate(channel.info_times, self.limits.max_scores_per_second, 1)
+                    title = update["title"]
+                    assert isinstance(title, str)
+                    channel.update_info(title)
+                    continue
+                if update["type"] == "stop":
                     channel.publisher = None
                     self.publisher_count -= 1
                     self._log_activity("Publisher stopped")
@@ -198,17 +221,24 @@ class Relay:
         # both on unsolicited input and when a quiet subscriber goes away.
         incoming = asyncio.create_task(ws.recv())
         incoming.add_done_callback(lambda _: changed.set())
+        last_info = None
+        last_revision = -1
         try:
             while True:
                 changed.clear()
                 if incoming.done():
                     incoming.result()  # Raises ConnectionClosed on disconnect.
                     raise protocol.InvalidMessage
-                message = channel.message
                 async with asyncio.timeout(10):
-                    await ws.send(message)
-                if message == EXPIRED:
-                    return
+                    if channel.info is not None and channel.info != last_info and channel.message != EXPIRED:
+                        last_info = channel.info
+                        await ws.send(last_info)
+                    if channel.revision != last_revision:
+                        last_revision = channel.revision
+                        message = channel.message
+                        await ws.send(message)
+                        if message == EXPIRED:
+                            return
                 await changed.wait()
         finally:
             incoming.cancel()

@@ -78,15 +78,29 @@ class UpdateTest(unittest.TestCase):
         self.message = {"type": "score", "score": self.score}
 
     def test_update_types(self):
-        self.assertEqual(parse_update('{"type":"stop"}'), "stop")
-        self.assertEqual(parse_update(json.dumps(self.message)), "score")
+        self.assertEqual(parse_update('{"type":"stop"}'), {"type": "stop"})
+        self.assertEqual(parse_update(json.dumps(self.message)), self.message)
+
+    def test_publisher_info(self):
+        for title in ("", "🎱" * 64):
+            info = {"type": "publisher_info", "title": title}
+            self.assertEqual(parse_update(json.dumps(info)), info)
+        for invalid in (
+            {"type": "publisher_info"},
+            {"type": "publisher_info", "title": None},
+            {"type": "publisher_info", "title": "🎱" * 65},
+            {"type": "publisher_info", "title": "", "expires": 1},
+            {"type": "session_info", "title": "", "expires": 1},
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(InvalidMessage):
+                parse_update(json.dumps(invalid))
 
     def test_bounds_without_scoring_rules(self):
         self.player.update(name="😀" * 64, points=999_999, frames=0)
         self.score.update(active=None, best_of=0, frame_winner=1, respot_black=True)
         for pots in ([], [1, 7] * 32):
             self.score["break_pots"] = pots
-            self.assertEqual(parse_update(json.dumps(self.message)), "score")
+            self.assertEqual(parse_update(json.dumps(self.message)), self.message)
 
     def test_invalid_update(self):
         for raw in (
