@@ -202,6 +202,54 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         await replacement.send(resume)
         await self.receive(replacement, "resumed")
 
+    async def test_activity_counts(self):
+        with self.assertLogs("grooverelay.server", level="INFO") as logs:
+            publisher, session = await self.create()
+            other, second = await self.create()
+            first_sub = await self.subscribe(session["code"])
+            await self.receive(first_sub, "ready")
+            second_sub = await self.subscribe(second["code"])
+            await self.receive(second_sub, "ready")
+            await publisher.send(SCORE)
+            await self.receive(first_sub, "score")
+            await publisher.send('{"type":"stop"}')
+            await self.receive(first_sub, "stopped")
+            await self.resume(session)
+            await self.resume(session)
+            await other.close()
+            await self.receive(second_sub, "disconnected")
+            self.server.close()
+            await self.server.wait_closed()
+
+        messages = [record.getMessage() for record in logs.records]
+        self.assertEqual(messages[:8], [
+            "Session created (sessions=1, publishers=1, subscribers=0)",
+            "Session created (sessions=2, publishers=2, subscribers=0)",
+            "Subscriber connected (sessions=2, publishers=2, subscribers=1)",
+            "Subscriber connected (sessions=2, publishers=2, subscribers=2)",
+            "Publisher stopped (sessions=2, publishers=1, subscribers=2)",
+            "Session resumed (sessions=2, publishers=2, subscribers=2)",
+            "Session resumed; publisher replaced (sessions=2, publishers=2, subscribers=2)",
+            "Publisher disconnected (sessions=2, publishers=1, subscribers=2)",
+        ])
+        self.assertTrue(messages[-1].endswith("(sessions=2, publishers=0, subscribers=0)"))
+
+    async def test_activity_counts_at_expiry(self):
+        publisher, session = await self.create()
+        subscriber = await self.subscribe(session["code"])
+        await self.receive(subscriber, "ready")
+        with self.assertLogs("grooverelay.server", level="INFO") as logs:
+            with patch("grooverelay.session._now_ms", return_value=session["expires"]):
+                await publisher.send(SCORE)
+                await self.receive(subscriber, "expired")
+                await self.receive(publisher, "expired")
+            self.server.close()
+            await self.server.wait_closed()
+        self.assertEqual([record.getMessage() for record in logs.records], [
+            "Session expired (sessions=0, publishers=0, subscribers=1)",
+            "Subscriber disconnected (sessions=0, publishers=0, subscribers=0)",
+        ])
+
     async def test_logs_omit_credentials_and_payloads(self):
         with self.assertLogs("grooverelay.server", level="INFO") as logs:
             publisher, session = await self.create()

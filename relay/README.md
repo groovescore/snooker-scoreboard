@@ -104,5 +104,16 @@ Run a single process behind a TLS-terminating WebSocket proxy. With
 `relay/` as the working directory, install with `python -m pip install .`
 and start with `python -m grooverelay`. Use a TCP health check; the relay
 does not serve an HTTP health endpoint. On SIGTERM it stops accepting
-connections and closes existing WebSockets. Operational logs report
-connection and session events, not viewing codes, tokens or scores.
+connections and closes existing WebSockets.
+
+Lifecycle logs include relay-wide totals after each change. For example:
+
+```text
+Publisher stopped (sessions=2, publishers=1, subscribers=3)
+```
+
+Sessions count unexpired reservations held by this process, including
+stopped and disconnected sessions. Publishers and subscribers count active
+connections, not unique users. Subscribers waiting for a code count even
+before a publisher connects. Score updates do not generate log entries.
+The relay does not log viewing codes, tokens or scores.
