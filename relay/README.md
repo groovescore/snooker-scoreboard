@@ -18,5 +18,15 @@ python -m grooverelay
 python -m unittest discover -s tests
 ```
 
-The package lives in `src/grooverelay/`. The protocol tests in `tests/`
-run without a WebSocket server.
+The package lives in `src/grooverelay/`. The protocol and session tests
+in `tests/` run without a WebSocket server.
+
+## Sessions
+
+`SessionStore` requires a private signing secret of at least 32 random
+bytes. Keep it stable across restarts so publishers can resume with their
+original tokens. The relay authenticates tokens with HMAC-SHA256. A public
+viewing code alone never authorizes publishing.
+
+Reservations last 24 hours from creation. The store checks expiry on
+lookup and resume; the server must also schedule expiry for idle sessions.
