@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
 import { LiveConnection, type LiveStatus } from './LiveConnection.ts';
-import { is_live_session, type LiveMessage, type LiveSession, type LiveSetup } from './live-protocol.ts';
+import { is_live_session, valid_title, type LiveMessage, type LiveSession, type LiveSetup } from './live-protocol.ts';
 import { live_score } from './live-score.ts';
 import type { State } from './State.ts';
 
@@ -11,6 +11,7 @@ export class LivePublisher extends LiveConnection {
   private session: LiveSession | undefined;
   private expiry_timer: ReturnType<typeof setTimeout> | undefined;
   private latest: string | undefined;
+  private title: string = '';
 
   constructor(url: string, saveprefix: string, changed: (status: LiveStatus) => void) {
     super(url, changed);
@@ -140,9 +141,26 @@ export class LivePublisher extends LiveConnection {
     if (!this.session)
       return;
     this.save(true);
+    // A resumed relay may have lost the title or still have an older one.
+    this.send_info();
     if (this.latest)
       this.send(this.latest);
     this.connected();
+  }
+
+  private send_info(): void {
+    this.send(JSON.stringify({ type: 'publisher_info', title: this.title }));
+  }
+
+  set_title(title: string): boolean {
+    if (!valid_title(title))
+      return false;
+    if (title !== this.title) {
+      this.title = title;
+      if (this.status.type === 'connected')
+        this.send_info();
+    }
+    return true;
   }
 
   // Force a snapshot on start, load or resume even if the score is unchanged.
