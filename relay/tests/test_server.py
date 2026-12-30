@@ -64,9 +64,15 @@ class ServerCase(unittest.IsolatedAsyncioTestCase):
         })
         return publisher
 
-    async def subscribe(self, code, **options):
+    async def subscribe_code(self, code, **options):
         subscriber = await self.client(**options)
         await subscriber.send(json.dumps({"type": "subscribe", "version": 1, "code": code}))
+        return subscriber
+
+    async def subscribe(self, code, title="", **options):
+        subscriber = await self.subscribe_code(code, **options)
+        info = await self.receive(subscriber, "session_info")
+        self.assertEqual(info["title"], title)
         return subscriber
 
 
@@ -100,10 +106,10 @@ class LimitsTest(ServerCase):
 
     async def test_subscriber_limit_applies_to_waiting_codes(self):
         await self.start_server(max_subscribers_per_session=1)
-        first = await self.subscribe("ABC123")
+        first = await self.subscribe_code("ABC123")
         await self.receive(first, "waiting")
-        await self.rejected(await self.subscribe("abc123"), "subscriber_limit")
-        other = await self.subscribe("XYZ123")
+        await self.rejected(await self.subscribe_code("abc123"), "subscriber_limit")
+        other = await self.subscribe_code("XYZ123")
         await self.receive(other, "waiting")
 
     async def test_session_limit_and_restart(self):
@@ -155,6 +161,20 @@ class LimitsTest(ServerCase):
             now.return_value = 60
             await self.create()
 
+    async def test_publisher_info_has_a_separate_session_rate_limit(self):
+        await self.start_server(max_scores_per_second=1)
+        publisher, session = await self.create()
+        subscriber = await self.subscribe(session["code"])
+        await self.receive(subscriber, "ready")
+        with patch("grooverelay.server.monotonic", return_value=0):
+            await publisher.send('{"type":"publisher_info","title":"Table 1"}')
+            await publisher.send(SCORE)
+            await self.receive(subscriber, "session_info")
+            await self.receive(subscriber, "score")
+            replacement = await self.resume(session)
+            await replacement.send('{"type":"publisher_info","title":"Table 2"}')
+            await self.rejected(replacement, "rate_limit")
+
     async def test_score_rate_follows_session_across_reconnect(self):
         await self.start_server(max_scores_per_second=1)
         publisher, session = await self.create()
@@ -180,6 +200,41 @@ class LimitsTest(ServerCase):
 class ServerTest(ServerCase):
     async def asyncSetUp(self):
         await self.start_server()
+
+    async def test_metadata_and_scores_are_independent(self):
+        publisher, session = await self.create()
+        subscriber = await self.subscribe_code(session["code"])
+        info = {"type": "session_info", "title": "", "expires": session["expires"]}
+        self.assertEqual(await self.receive(subscriber, "session_info"), info)
+        await self.receive(subscriber, "ready")
+        await publisher.send(SCORE)
+        await self.receive(subscriber, "score")
+        await publisher.send('{"type":"publisher_info","title":"Table 3"}')
+        self.assertEqual(await self.receive(subscriber, "session_info"), {**info, "title": "Table 3"})
+        late = await self.subscribe(session["code"], title="Table 3")
+        await self.receive(late, "score")
+        # A rename doesn't repeat a score, but an explicit refresh does.
+        await publisher.send(SCORE)
+        await self.receive(subscriber, "score")
+        await publisher.send('{"type":"publisher_info","title":""}')
+        self.assertEqual(await self.receive(subscriber, "session_info"), info)
+        await publisher.send('{"type":"publisher_info","title":""}')
+        await publisher.send('{"type":"stop"}')
+        await self.receive(subscriber, "stopped")
+
+    async def test_title_survives_stop_resume_and_disconnect(self):
+        publisher, session = await self.create()
+        await publisher.send('{"type":"publisher_info","title":"Club"}')
+        await publisher.send('{"type":"stop"}')
+        await asyncio.wait_for(publisher.wait_closed(), 3)
+        subscriber = await self.subscribe(session["code"], title="Club")
+        await self.receive(subscriber, "stopped")
+        resumed = await self.resume(session)
+        await self.receive(subscriber, "ready")
+        await resumed.close()
+        await self.receive(subscriber, "disconnected")
+        late = await self.subscribe(session["code"], title="Club")
+        await self.receive(late, "disconnected")
 
     async def test_forward_and_cache_original_score(self):
         publisher, session = await self.create()
@@ -223,9 +278,12 @@ class ServerTest(ServerCase):
         self.server.close()
         await self.server.wait_closed()
         await self.start_server()
-        subscriber = await self.subscribe(session["code"])
+        subscriber = await self.subscribe_code(session["code"])
         await self.receive(subscriber, "waiting")
         resumed = await self.resume(session)
+        self.assertEqual(await self.receive(subscriber, "session_info"), {
+            "type": "session_info", "title": "", "expires": session["expires"],
+        })
         await self.receive(subscriber, "ready")
         await resumed.send(SCORE)
         await self.receive(subscriber, "score")
@@ -249,7 +307,7 @@ class ServerTest(ServerCase):
             await self.receive(ws, "expired")
             with self.assertRaises(ConnectionClosedOK):
                 await asyncio.wait_for(ws.recv(), 3)
-        late = await self.subscribe(session["code"])
+        late = await self.subscribe_code(session["code"])
         await self.receive(late, "waiting")
         expired = await self.client()
         await expired.send(json.dumps({
