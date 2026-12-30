@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
+import { valid_title } from './live-protocol.ts';
+
 export type GameRetention = 3 | 10 | 25 | 'all';
 
 const schema_version: number = 1;
@@ -16,7 +18,12 @@ function parse(json: string | null): unknown {
 export class Settings {
   private readonly key: string;
   private readonly legacy_fullscreen: string;
-  private unsaved: { fullscreen?: boolean, remember_names?: boolean, game_retention?: GameRetention } = {};
+  private unsaved: {
+    fullscreen?: boolean;
+    remember_names?: boolean;
+    game_retention?: GameRetention;
+    live_title?: string;
+  } = {};
 
   constructor(saveprefix: string) {
     this.key = `${saveprefix}-settings`;
@@ -57,6 +64,18 @@ export class Settings {
     } catch {
       // Keep using the requested settings for this session.
     }
+  }
+
+  get live_title(): string {
+    const value: unknown = this.unsaved.live_title ?? this.read()?.live_title;
+    return valid_title(value) ? value : '';
+  }
+
+  set live_title(title: string) {
+    if (!valid_title(title))
+      return;
+    this.unsaved.live_title = title;
+    this.save();
   }
 
   get game_retention(): GameRetention {

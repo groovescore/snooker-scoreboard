@@ -49,8 +49,8 @@
     <input type='checkbox' checked={sharing.enabled} aria-describedby='sharing-help'
 	   onchange={(event) => event.currentTarget.checked ? sharing.publisher.enable() : sharing.publisher.disable()} />
   </label>
-  <p id='sharing-help'>Sharing makes player names and scores public.</p>
-  <LiveScoreSettings {sharing} {active} />
+  <p id='sharing-help'>Sharing makes player names, scores and the title public.</p>
+  <LiveScoreSettings {settings} {sharing} {active} />
 </section>
 
 <section>
