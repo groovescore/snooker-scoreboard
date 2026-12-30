@@ -1,6 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
+  import { onMount } from 'svelte';
+  import { LiveSharing } from './lib/LiveSharing.svelte.ts';
   import { Fullscreen } from './lib/Fullscreen.ts';
   import AppShell, { type ShellPage } from './lib/AppShell.svelte';
   import NewGame from './lib/NewGame.svelte';
@@ -28,6 +30,19 @@
   const game: Game = $state(new Game());
   let recent_game: SaveGameId | undefined = $state.raw(savegame.recent_game(Date.now()));
   const can_resume: boolean = $derived(game.active || recent_game !== undefined);
+
+  const relay: string = import.meta.env.DEV ? 'ws://127.0.0.1:8765' : 'wss://relay.groovescore.app';
+  const sharing: LiveSharing = new LiveSharing(relay, saveprefix);
+  onMount(() => {
+    sharing.restore();
+    return () => sharing.publisher.close();
+  });
+
+  // Observe the selected snapshot, including edits and undo/redo, independently of saves.
+  $effect(() => {
+    if (sharing.enabled && game.active)
+      sharing.publisher.update(game.state);
+  });
 
   const fullscreen: Fullscreen = new Fullscreen(document.documentElement, settings);
 
@@ -60,13 +75,19 @@
     ui_page = page;
   }
 
+  function ui_start_play(): void {
+    if (sharing.enabled)
+      sharing.publisher.update(game.state, true);
+    fullscreen.load();
+    ui_page = 'play';
+  }
+
   function ui_resume_game(): void {
     // Never replace in-memory progress with a potentially older autosave.
     if (!game.active && (!recent_game || !game.load(recent_game.key)))
       return;
 
-    fullscreen.load();
-    ui_page = 'play';
+    ui_start_play();
   }
 
   function ui_load_game(save_game: SaveGameId): void {
@@ -78,10 +99,7 @@
       return;
     }
 
-    // Note: Fullscreen can only be entered via user interaction
-    fullscreen.load();
-
-    ui_page = 'play';
+    ui_start_play();
   }
 
   function ui_delete_game(save: SaveGameId): boolean {
@@ -103,14 +121,9 @@
     if (!options.can_new_game())
       return;
 
-    // Note: Fullscreen can only be entered via user interaction
-    fullscreen.load();
-
     game.new_game(options, settings.game_retention);
-
     options.save();
-
-    ui_page = 'play';
+    ui_start_play();
   }
 
   function ui_leave_game(page: 'setup' | 'settings'): void {
@@ -286,7 +299,7 @@
 <svelte:window onkeydown={ui_key_down} />
 
 {#if is_shell_page(ui_page)}
-  <AppShell page={ui_page} on_navigate={ui_navigate} on_resume={can_resume ? ui_resume_game : undefined}>
+  <AppShell {sharing} active={game.active} page={ui_page} on_navigate={ui_navigate} on_resume={can_resume ? ui_resume_game : undefined}>
     {#if ui_page === 'setup'}
       <NewGame {options} can_new_game={options.can_new_game()} on_new_game={ui_new_game} />
     {:else if ui_page === 'saves'}
@@ -294,7 +307,7 @@
 		  on_load_game={ui_load_game} on_delete_game={ui_delete_game}
 		  on_delete_all={ui_delete_all_games} />
     {:else if ui_page === 'settings'}
-      <SettingsPage {settings} {options} />
+      <SettingsPage {settings} {options} {sharing} active={game.active} />
     {:else if ui_page === 'about'}
       <About />
     {/if}
@@ -302,7 +315,7 @@
 {:else}
 <main class="scoreboard">
   <div class='grid-container'>
-    <MatchPanel {game} editing={ui_page === 'edit'} frame_time={live_update(game.state.get_frame_time())}
+    <MatchPanel {game} {sharing} editing={ui_page === 'edit'} frame_time={live_update(game.state.get_frame_time())}
 		on_menu={ui_show_menu} on_continue={ui_goto_play_page} />
     {#each game.state.get_players() as player (player.pid)}
       <PlayerCard {game} {player} editing={ui_page === 'edit'} />
@@ -369,7 +382,7 @@
   .grid-container :global(.score-card) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 2.6em minmax(0, 1fr) 2.7em clamp(9dvh, 44px, 14dvh);
+    grid-template-rows: 2.6em minmax(0, 1fr) var(--status-height, 2.7em) clamp(9dvh, 44px, 14dvh);
     gap: .7dvh;
     padding-block: var(--pad);
   }

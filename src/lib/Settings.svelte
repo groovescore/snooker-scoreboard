@@ -2,15 +2,19 @@
 <!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
   import type { GameRetention, Settings } from './Settings.ts';
+  import type { LiveSharing } from './LiveSharing.svelte.ts';
+  import LiveScoreSettings from './LiveScoreSettings.svelte';
   import DropdownArrow from './DropdownArrow.svelte';
   import type { Options } from './Options.svelte.ts';
 
   interface Props {
     settings: Settings;
+    sharing: LiveSharing;
+    active: boolean;
     options: Options;
   }
 
-  let { settings, options }: Props = $props();
+  let { settings, options, sharing, active }: Props = $props();
   let message: string = $state('');
 
   function remember_names(enable: boolean): void {
@@ -36,6 +40,17 @@
     <input type='checkbox' checked={settings.fullscreen ?? false}
 	   onchange={(event) => settings.fullscreen = event.currentTarget.checked} />
   </label>
+</section>
+
+<section id='live-score' tabindex='-1'>
+  <h2>Live score</h2>
+  <label>
+    Share live score
+    <input type='checkbox' checked={sharing.enabled} aria-describedby='sharing-help'
+	   onchange={(event) => event.currentTarget.checked ? sharing.publisher.enable() : sharing.publisher.disable()} />
+  </label>
+  <p id='sharing-help'>Sharing makes player names and scores public.</p>
+  <LiveScoreSettings {sharing} {active} />
 </section>
 
 <section>
@@ -96,6 +111,11 @@
     background: white;
     border: 1px solid var(--line);
     border-radius: 20px;
+  }
+
+  #live-score:focus {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
   }
 
   h2 {
