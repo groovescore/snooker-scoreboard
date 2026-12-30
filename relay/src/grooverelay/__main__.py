@@ -19,6 +19,7 @@ async def main() -> None:
     except ValueError as error:
         raise SystemExit(str(error)) from None
 
+    logger.info("%s", config.limits)
     stop = asyncio.Event()
     if os.name == "posix":
         asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stop.set)
