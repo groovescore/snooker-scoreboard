@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
-"""Local WebSocket relay for Live score publishers and subscribers."""
+"""WebSocket relay for Live score publishers and subscribers."""
 
 import asyncio
 import json
+import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -14,7 +15,11 @@ from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
 from . import protocol
+from .config import Config
 from .session import CodeCollision, InvalidToken, Session, SessionExpired, SessionStore
+
+
+logger = logging.getLogger(__name__)
 
 
 def _message(kind: str, **fields: object) -> str:
@@ -53,8 +58,9 @@ async def _finish(ws: ServerConnection, message: str) -> None:
 
 
 class Relay:
-    def __init__(self, secret: bytes, tasks: asyncio.TaskGroup) -> None:
-        self.sessions = SessionStore(secret)
+    def __init__(self, config: Config, tasks: asyncio.TaskGroup) -> None:
+        self.sessions = SessionStore(config.secret)
+        self.publisher_origins = config.publisher_origins
         self.channels: dict[str, Channel] = {}
         self.tasks = tasks
 
@@ -68,6 +74,7 @@ class Relay:
         del self.channels[code]
         if channel.timer is not None:
             channel.timer.cancel()
+        logger.info("Session expired")
         channel.update(EXPIRED)
         if channel.publisher is not None:
             self.tasks.create_task(_finish(channel.publisher, EXPIRED))
@@ -102,6 +109,7 @@ class Relay:
         previous = channel.publisher
         channel.publisher = ws
         if previous is not None:
+            logger.info("Publisher replaced")
             self.tasks.create_task(previous.close())
         channel.update(_message("ready"))
         try:
@@ -117,6 +125,7 @@ class Relay:
                     raise protocol.InvalidMessage
                 if protocol.parse_update(raw) == "stop":
                     channel.publisher = None
+                    logger.info("Publisher stopped")
                     channel.update(_message("stopped"))
                     return
                 channel.update(raw)
@@ -124,12 +133,14 @@ class Relay:
             # A replaced connection must not disconnect its successor.
             if channel.publisher is ws:
                 channel.publisher = None
+                logger.info("Publisher disconnected")
                 channel.update(_message("disconnected"))
 
     async def _subscribe(self, ws: ServerConnection, code: str) -> None:
         channel = self._channel(code)
         changed = asyncio.Event()
         channel.subscribers.add(changed)
+        logger.info("Subscriber connected")
         # No client messages are valid after subscribe. Wake the sender
         # both on unsolicited input and when a quiet subscriber goes away.
         incoming = asyncio.create_task(ws.recv())
@@ -150,6 +161,7 @@ class Relay:
             incoming.cancel()
             await asyncio.gather(incoming, return_exceptions=True)
             channel.subscribers.remove(changed)
+            logger.info("Subscriber disconnected")
             if not channel.subscribers and channel.session is None:
                 del self.channels[code]
 
@@ -162,18 +174,22 @@ class Relay:
             await self._subscribe(ws, code)
             return
 
-        # Only the local, non-browser prototype clients publish for now.
+        # Check only after role selection: third-party subscribers are welcome.
         assert ws.request is not None
-        if "Origin" in ws.request.headers:
-            await ws.send(_message("error", reason="invalid_origin", retryable=False))
+        origins = ws.request.headers.get_all("Origin")
+        origin = origins[0] if origins else None
+        if len(origins) > 1 or origin not in self.publisher_origins:
+            await self._reject(ws, "invalid_origin")
             return
         if setup["type"] == "create":
             session, token = self.sessions.create()
+            logger.info("Session created")
             ack = _message("created", code=session.code, expires=session.expires, token=token)
         else:
             token = setup["token"]
             assert isinstance(token, str)
             session = self.sessions.resume(token)
+            logger.info("Session resumed")
             ack = _message("resumed", code=session.code, expires=session.expires)
         await self._publish(ws, session, ack)
 
@@ -194,16 +210,20 @@ class Relay:
             reason = "invalid_token"
         except CodeCollision:
             reason = "code_collision"
+        await self._reject(ws, reason)
+
+    async def _reject(self, ws: ServerConnection, reason: str) -> None:
+        logger.info("Rejected client: %s", reason)
         await _finish(ws, _message("error", reason=reason, retryable=False))
 
 
 @asynccontextmanager
-async def run_server(secret: bytes, port: int = 8765) -> AsyncIterator[Server]:
+async def run_server(config: Config) -> AsyncIterator[Server]:
     async with asyncio.TaskGroup() as tasks:
-        relay = Relay(secret, tasks)
+        relay = Relay(config, tasks)
         try:
             async with serve(
-                relay.handle, "127.0.0.1", port, compression=None,
+                relay.handle, config.host, config.port, compression=None,
                 max_size=protocol.MAX_MESSAGE_BYTES, ping_interval=20, ping_timeout=20,
             ) as server:
                 yield server

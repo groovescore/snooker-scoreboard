@@ -7,8 +7,9 @@ import unittest
 from unittest.mock import patch
 
 from websockets.asyncio.client import ClientConnection, connect
-from websockets.exceptions import ConnectionClosedOK
+from websockets.exceptions import ConnectionClosedOK, InvalidStatus
 
+from grooverelay.config import Config
 from grooverelay.server import run_server
 
 
@@ -35,8 +36,9 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         await self.start_server()
 
-    async def start_server(self):
-        self.server = await self.enterAsyncContext(run_server(b"a" * 32, port=0))
+    async def start_server(self, origins=frozenset({None})):
+        config = Config("127.0.0.1", 0, b"a" * 32, origins)
+        self.server = await self.enterAsyncContext(run_server(config))
         port = self.server.sockets[0].getsockname()[1]
         self.uri = f"ws://127.0.0.1:{port}"
 
@@ -174,6 +176,44 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
                 self.assertIs(error["retryable"], False)
                 with self.assertRaises(ConnectionClosedOK):
                     await asyncio.wait_for(ws.recv(), 3)
+
+    async def test_publisher_origins(self):
+        origin = "https://example.org"
+        await self.start_server(frozenset({origin}))
+        publisher = await self.client(origin=origin)
+        await publisher.send('{"type":"create","version":1}')
+        session = await self.receive(publisher, "created")
+        subscriber = await self.subscribe(session["code"], origin="https://third-party.org")
+        await self.receive(subscriber, "ready")
+
+        resume = json.dumps({"type": "resume", "version": 1, "token": session["token"]})
+        # websockets rejects duplicate Origin headers before role selection.
+        with self.assertRaises(InvalidStatus) as rejected:
+            await self.client(origin=origin, additional_headers={"Origin": origin})
+        self.assertEqual(rejected.exception.response.status_code, 400)
+        for other in (None, "https://example.org.invalid"):
+            ws = await self.client(origin=other)
+            await ws.send(resume)
+            error = await self.receive(ws, "error")
+            self.assertEqual(error["reason"], "invalid_origin")
+        await publisher.send(SCORE)
+        await self.receive(subscriber, "score")
+        replacement = await self.client(origin=origin)
+        await replacement.send(resume)
+        await self.receive(replacement, "resumed")
+
+    async def test_logs_omit_credentials_and_payloads(self):
+        with self.assertLogs("grooverelay.server", level="INFO") as logs:
+            publisher, session = await self.create()
+            subscriber = await self.subscribe(session["code"])
+            await self.receive(subscriber, "ready")
+            await publisher.send(SCORE)
+            await self.receive(subscriber, "score")
+            await self.resume(session)
+        output = "\n".join(logs.output)
+        self.assertIn("Session resumed", output)
+        for private in (session["token"], session["code"], "Alice", "Bob", "a" * 32):
+            self.assertNotIn(private, output)
 
     async def test_invalid_score_not_forwarded(self):
         publisher, session = await self.create()

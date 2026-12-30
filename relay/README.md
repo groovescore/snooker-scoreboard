@@ -3,8 +3,9 @@
 
 # grooverelay
 
-Local prototype of the Groovescore live score relay. It accepts WebSocket
-connections on `ws://127.0.0.1:8765` only. Do not expose it publicly.
+Prototype of the Groovescore live score relay. It listens on
+`ws://127.0.0.1:8765` by default. Keep access restricted until connection,
+rate and bandwidth limits are in place.
 
 ## Development
 
@@ -19,14 +20,11 @@ python -m grooverelay
 ```
 
 The server tests start their own relay on an ephemeral loopback port.
-Stop the standalone relay with Ctrl-C.
-
-Use a non-browser client for publishing. The prototype rejects `create`
-and `resume` on connections with an `Origin` header. Subscribers can
-connect from any origin. This is not a substitute for authentication.
+Stop the standalone relay with Ctrl-C or SIGTERM on Unix.
 
 ## Try the relay
 
+The Python tools use the default address and send no `Origin` header.
 With the relay running, open two more terminals in `relay/` and activate
 `.venv` in each. Start the publisher in one:
 
@@ -68,3 +66,32 @@ The relay authenticates tokens with HMAC-SHA256. Keep the secret private.
 A public viewing code alone never authorizes publishing. Sessions expire
 24 hours after creation, even when idle or resumed after a restart. Scores
 are held in memory only while the publisher is connected.
+
+## Service configuration
+
+The relay reads these environment variables at startup:
+
+| Variable | Loopback default | Example for a hosted service |
+| --- | --- | --- |
+| `GROOVERELAY_HOST` | `127.0.0.1` | `0.0.0.0` |
+| `PORT` | `8765` | Supplied by the host |
+| `GROOVERELAY_SECRET` | Random per process | Persistent runtime secret |
+| `GROOVERELAY_PUBLISHER_ORIGINS` | Only clients without `Origin` | `https://groovescore.app` |
+
+Outside loopback, both the secret and publisher origins are mandatory.
+Generate the secret once from at least 32 random bytes and store it in
+the host's secret manager. Do not regenerate it on startup or deploy.
+
+Set publisher origins to a comma-separated list of exact HTTP(S) origins,
+e.g. `https://groovescore.app,http://localhost:5173`. Do not include paths,
+trailing slashes or wildcards. When configured, `create` and `resume`
+require a matching `Origin` header, including on loopback. `subscribe`
+is independent of this list. Non-browser clients can supply their own
+origin, so this check does not authenticate the publisher.
+
+Run a single process behind a TLS-terminating WebSocket proxy. With
+`relay/` as the working directory, install with `python -m pip install .`
+and start with `python -m grooverelay`. Use a TCP health check; the relay
+does not serve an HTTP health endpoint. On SIGTERM it stops accepting
+connections and closes existing WebSockets. Operational logs report
+connection and session events, not viewing codes, tokens or scores.
