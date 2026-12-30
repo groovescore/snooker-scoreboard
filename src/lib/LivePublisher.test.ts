@@ -12,6 +12,7 @@ const url: string = 'wss://relay.example.org';
 const created = { type: 'created', code: 'ABC123', expires: 86400000, token: 'opaque' };
 const resumed = { type: 'resumed', code: created.code, expires: created.expires };
 const create = { type: 'create', version: 1 };
+const info = { type: 'publisher_info', title: '' };
 const resume = { type: 'resume', version: 1, token: created.token };
 let sockets: TestSocket[];
 let state: State;
@@ -48,15 +49,38 @@ it('waits for authentication, then sends only changes or explicit refreshes', ()
   expect(messages(socket)).toEqual([create]);
   socket.receive(created);
   const score = { type: 'score', score: live_score(state) };
-  expect(messages(socket)).toEqual([create, score]);
+  expect(messages(socket)).toEqual([create, info, score]);
   state.timestamp++;
   publisher.update(state);
-  expect(messages(socket)).toEqual([create, score]);
+  expect(messages(socket)).toEqual([create, info, score]);
   publisher.update(state, true);
-  expect(messages(socket)).toEqual([create, score, score]);
+  expect(messages(socket)).toEqual([create, info, score, score]);
   state.pot_ball(7);
   publisher.update(state);
-  expect(messages(socket)[3]).toEqual({ type: 'score', score: live_score(state) });
+  expect(messages(socket)[4]).toEqual({ type: 'score', score: live_score(state) });
+});
+
+it('sends the latest title after setup and title changes without repeating the score', () => {
+  const title: string = '🎱'.repeat(64);
+  const score = { type: 'score', score: live_score(state) };
+  publisher.set_title('Table 1');
+  publisher.update(state);
+  publisher.enable();
+  sockets[0].open();
+  expect(publisher.set_title(title)).toBe(true);
+  expect(publisher.set_title(title + '!')).toBe(false);
+  expect(messages(sockets[0])).toEqual([create]);
+  sockets[0].receive(created);
+  publisher.set_title(title);
+  publisher.set_title('');
+  expect(messages(sockets[0])).toEqual([create, { ...info, title }, score, info]);
+  sockets[0].close();
+  publisher.set_title('Table 2');
+  publisher.set_title('Table 3');
+  vi.advanceTimersByTime(1200);
+  sockets[1].open();
+  sockets[1].receive(resumed);
+  expect(messages(sockets[1])).toEqual([resume, { ...info, title: 'Table 3' }, score]);
 });
 
 it('retries interrupted creation, then resumes with only the latest score', () => {
@@ -77,7 +101,7 @@ it('retries interrupted creation, then resumes with only the latest score', () =
   sockets[2].open();
   expect(messages(sockets[2])).toEqual([resume]);
   sockets[2].receive(resumed);
-  expect(messages(sockets[2])).toEqual([resume, { type: 'score', score: live_score(state) }]);
+  expect(messages(sockets[2])).toEqual([resume, info, { type: 'score', score: live_score(state) }]);
   sockets[2].close();
   vi.advanceTimersByTime(1200);
   sockets[3].open();
@@ -102,10 +126,10 @@ it('restores sharing across reloads without restoring a score or changing the to
   expect(publisher.expires).toBe(created.expires);
   sockets[1].open();
   sockets[1].receive(resumed);
-  expect(messages(sockets[1])).toEqual([resume]);
+  expect(messages(sockets[1])).toEqual([resume, info]);
   publisher.update(state);
   publisher.disable();
-  expect(messages(sockets[1])).toEqual([resume, { type: 'score', score: live_score(state) }, { type: 'stop' }]);
+  expect(messages(sockets[1])).toEqual([resume, info, { type: 'score', score: live_score(state) }, { type: 'stop' }]);
   publisher.close();
   publisher = new LivePublisher(url, 'test', () => {});
   publisher.restore();
@@ -152,7 +176,7 @@ it('stops the old session when requesting a new code and ignores its late events
   sockets[0].open();
   sockets[0].receive(created);
   publisher.enable(true);
-  expect(messages(sockets[0])).toEqual([create, { type: 'stop' }]);
+  expect(messages(sockets[0])).toEqual([create, info, { type: 'stop' }]);
   sockets[0].receive({ type: 'expired' });
   sockets[1].open();
   expect(messages(sockets[1])).toEqual([create]);
