@@ -2,25 +2,33 @@
 # SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
 import asyncio
+import logging
 import os
-import secrets
+import signal
 
+from .config import load_config
 from .server import run_server
 
 
 async def main() -> None:
-    secret = os.environ.get("GROOVERELAY_SECRET")
-    if secret is None:
-        print("Using a temporary signing secret. Sessions won't survive a restart.")
-        key = secrets.token_bytes(32)
-    else:
-        key = secret.encode("utf-8")
-        if len(key) < 32:
-            raise SystemExit("GROOVERELAY_SECRET must be at least 32 bytes")
+    logging.basicConfig(format="%(levelname)s %(name)s: %(message)s")
+    logger = logging.getLogger("grooverelay")
+    logger.setLevel(logging.INFO)
+    try:
+        config = load_config(os.environ)
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
 
-    async with run_server(key) as server:
-        print("Listening on ws://127.0.0.1:8765")
-        await server.serve_forever()
+    stop = asyncio.Event()
+    if os.name == "posix":
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stop.set)
+
+    async with run_server(config):
+        logger.info("Listening on %s port %d", config.host, config.port)
+        try:
+            await stop.wait()
+        finally:
+            logger.info("Shutting down")
 
 
 if __name__ == "__main__":
