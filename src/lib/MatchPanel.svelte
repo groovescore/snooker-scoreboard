@@ -3,7 +3,11 @@
 <script lang='ts'>
   import type { Game } from './Game.svelte.ts';
 
+  import type { LiveSharing } from './LiveSharing.svelte.ts';
+  import SharingIcon from './SharingIcon.svelte';
+
   interface Props {
+    sharing: LiveSharing;
     game: Game;
     editing: boolean;
     frame_time: string;
@@ -11,7 +15,7 @@
     on_continue: () => void;
   }
 
-  let { game, editing, frame_time, on_menu, on_continue }: Props = $props();
+  let { game, sharing, editing, frame_time, on_menu, on_continue }: Props = $props();
 </script>
 
 <section class='score-card middle'>
@@ -39,6 +43,12 @@
     {:else if game.state.respot_black}
       <div class='respotted'>Respotted black</div>
     {/if}
+    <div class={{ sharing: true, warning: sharing.status.type !== 'connected' }} role='status'>
+      {#if sharing.label}
+	<SharingIcon size='1.1em' />
+	{sharing.label}
+      {/if}
+    </div>
   </div>
   {#if editing}
     <button class='control' title='Shortcut: [ESC]' onclick={on_continue}>Continue play</button>
@@ -54,6 +64,7 @@
 
 <style>
   .middle {
+    --status-height: 4em;
     border-block: 1px solid transparent;
   }
 
@@ -71,15 +82,23 @@
 
   .status {
     display: grid;
-    grid-template-rows: repeat(2, 1.1em);
+    grid-template-rows: repeat(3, 1.1em);
     gap: .25em;
   }
 
-  .warning {
+  .sharing {
+    grid-row: 3;
+    color: var(--accent);
+  }
+
+  .sharing, .warning {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: .35em;
+  }
+
+  .warning {
     color: #ffcb88;
   }
 
