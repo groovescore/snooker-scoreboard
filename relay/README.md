@@ -25,6 +25,34 @@ Use a non-browser client for publishing. The prototype rejects `create`
 and `resume` on connections with an `Origin` header. Subscribers can
 connect from any origin. This is not a substitute for authentication.
 
+## Try the relay
+
+With the relay running, open two more terminals in `relay/` and activate
+`.venv` in each. Start the publisher in one:
+
+```sh
+python tools/publisher.py
+```
+
+It prints a viewing code and cycles through sample scores every five
+seconds. Use `--interval 1` for faster updates. In the other terminal,
+subscribe using the printed code in place of `ABC123`:
+
+```sh
+python tools/subscriber.py ABC123
+```
+
+The subscriber prints the current state immediately and subsequent
+updates as they arrive. Press Ctrl-C in the publisher to send `stop`.
+The subscriber should print `stopped` and remain connected. Press Ctrl-C
+in the subscriber to exit.
+
+To test recovery, start the relay with a stable signing secret as described
+below. Restart just the relay while both tools are running. Both retry
+automatically. A subscriber that reconnects first sees `waiting` until the
+publisher resumes and resends its latest score. The publisher keeps its
+token in memory only, so restarting the publisher creates a new session.
+
 ## Sessions
 
 By default the local relay generates a temporary signing secret. To test
