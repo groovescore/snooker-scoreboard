@@ -6,9 +6,36 @@
 import logging
 import secrets
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from ipaddress import ip_address
 from urllib.parse import urlsplit
+
+
+@dataclass(frozen=True)
+class Limits:
+    max_connections: int = 200
+    max_pending: int = 20
+    max_sessions: int = 500
+    max_publishers: int = 50
+    max_subscribers_per_session: int = 20
+    max_creations_per_minute: int = 30
+    max_scores_per_second: int = 10
+
+
+def _load_limits(env: Mapping[str, str]) -> Limits:
+    overrides: dict[str, int] = {}
+    for item in fields(Limits):
+        name = f"GROOVERELAY_{item.name.upper()}"
+        if name not in env:
+            continue
+        try:
+            value = int(env[name])
+            if value <= 0:
+                raise ValueError
+        except ValueError:
+            raise ValueError(f"{name} must be a positive integer") from None
+        overrides[item.name] = value
+    return Limits(**overrides)
 
 
 @dataclass(frozen=True)
@@ -17,6 +44,7 @@ class Config:
     port: int
     secret: bytes = field(repr=False)
     publisher_origins: frozenset[str | None]
+    limits: Limits = Limits()
 
 
 def _valid_origin(origin: str) -> bool:
@@ -58,14 +86,16 @@ def load_config(env: Mapping[str, str]) -> Config:
         if len(secret) < 32:
             raise ValueError("GROOVERELAY_SECRET must be at least 32 bytes")
 
+    limits = _load_limits(env)
+
     # The local Python tools send no Origin. Once an allowlist is configured,
     # require a single matching header even on loopback.
     raw = env.get("GROOVERELAY_PUBLISHER_ORIGINS")
     if raw is None and local:
-        return Config(host, port, secret, frozenset({None}))
+        return Config(host, port, secret, frozenset({None}), limits)
     if raw is None:
         raise ValueError("GROOVERELAY_PUBLISHER_ORIGINS is required outside loopback")
     origins = frozenset(item.strip() for item in raw.split(","))
     if not all(_valid_origin(origin) for origin in origins):
         raise ValueError("GROOVERELAY_PUBLISHER_ORIGINS must list exact HTTP(S) origins")
-    return Config(host, port, secret, origins)
+    return Config(host, port, secret, origins, limits)

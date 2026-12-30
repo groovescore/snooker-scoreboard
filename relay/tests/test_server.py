@@ -9,7 +9,7 @@ from unittest.mock import patch
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosedOK, InvalidStatus
 
-from grooverelay.config import Config
+from grooverelay.config import Config, Limits
 from grooverelay.server import run_server
 
 
@@ -32,12 +32,9 @@ SCORE = json.dumps({
 }, indent=2)
 
 
-class ServerTest(unittest.IsolatedAsyncioTestCase):
-    async def asyncSetUp(self):
-        await self.start_server()
-
-    async def start_server(self, origins=frozenset({None})):
-        config = Config("127.0.0.1", 0, b"a" * 32, origins)
+class ServerCase(unittest.IsolatedAsyncioTestCase):
+    async def start_server(self, origins=frozenset({None}), **limits):
+        config = Config("127.0.0.1", 0, b"a" * 32, origins, Limits(**limits))
         self.server = await self.enterAsyncContext(run_server(config))
         port = self.server.sockets[0].getsockname()[1]
         self.uri = f"ws://127.0.0.1:{port}"
@@ -71,6 +68,118 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         subscriber = await self.client(**options)
         await subscriber.send(json.dumps({"type": "subscribe", "version": 1, "code": code}))
         return subscriber
+
+
+class LimitsTest(ServerCase):
+    async def rejected(self, ws, reason):
+        error = await self.receive(ws, "error")
+        self.assertEqual(error["reason"], reason)
+        self.assertIs(error["retryable"], True)
+        with self.assertRaises(ConnectionClosedOK):
+            await asyncio.wait_for(ws.recv(), 3)
+
+    async def test_connection_limit_includes_pending(self):
+        await self.start_server(max_connections=3)
+        _, session = await self.create()
+        subscriber = await self.subscribe(session["code"])
+        await self.receive(subscriber, "ready")
+        pending = await self.client()
+        with self.assertRaises(InvalidStatus) as rejected:
+            await self.client()
+        self.assertEqual(rejected.exception.response.status_code, 503)
+        await pending.close()
+        await self.create()
+
+    async def test_pending_slot_released_after_setup(self):
+        await self.start_server(max_pending=1)
+        pending = await self.client()
+        await self.rejected(await self.client(), "pending_limit")
+        await pending.send('{"type":"create","version":1}')
+        await self.receive(pending, "created")
+        await self.create()
+
+    async def test_subscriber_limit_applies_to_waiting_codes(self):
+        await self.start_server(max_subscribers_per_session=1)
+        first = await self.subscribe("ABC123")
+        await self.receive(first, "waiting")
+        await self.rejected(await self.subscribe("abc123"), "subscriber_limit")
+        other = await self.subscribe("XYZ123")
+        await self.receive(other, "waiting")
+
+    async def test_session_limit_and_restart(self):
+        await self.start_server(max_sessions=1)
+        with patch("grooverelay.session._new_code", return_value="ABC123"):
+            publisher, session = await self.create()
+        await publisher.close()
+        rejected = await self.client()
+        await rejected.send('{"type":"create","version":1}')
+        await self.rejected(rejected, "session_limit")
+        await self.resume(session)
+        self.server.close()
+        await self.server.wait_closed()
+        await self.start_server(max_sessions=1)
+        with patch("grooverelay.session._new_code", return_value="XYZ123"):
+            _, restored = await self.create()
+        rejected = await self.client()
+        await rejected.send(json.dumps({
+            "type": "resume", "version": 1, "token": session["token"],
+        }))
+        await self.rejected(rejected, "session_limit")
+        await self.resume(restored)
+
+    async def test_publisher_capacity_allows_replacement(self):
+        await self.start_server(max_publishers=1)
+        publisher, first = await self.create()
+        rejected = await self.client()
+        await rejected.send('{"type":"create","version":1}')
+        await self.rejected(rejected, "publisher_limit")
+        await publisher.send('{"type":"stop"}')
+        await asyncio.wait_for(publisher.wait_closed(), 3)
+        _, second = await self.create()
+        rejected = await self.client()
+        await rejected.send(json.dumps({
+            "type": "resume", "version": 1, "token": first["token"],
+        }))
+        await self.rejected(rejected, "publisher_limit")
+        await self.resume(second)
+
+    async def test_creation_rate(self):
+        await self.start_server(max_creations_per_minute=1)
+        with patch("grooverelay.server.monotonic", return_value=0) as now:
+            _, session = await self.create()
+            now.return_value = 59.9
+            rejected = await self.client()
+            await rejected.send('{"type":"create","version":1}')
+            await self.rejected(rejected, "rate_limit")
+            await self.resume(session)
+            now.return_value = 60
+            await self.create()
+
+    async def test_score_rate_follows_session_across_reconnect(self):
+        await self.start_server(max_scores_per_second=1)
+        publisher, session = await self.create()
+        subscriber = await self.subscribe(session["code"])
+        await self.receive(subscriber, "ready")
+        with patch("grooverelay.server.monotonic", return_value=0) as now:
+            await publisher.send(SCORE)
+            await self.receive(subscriber, "score")
+            replacement = await self.resume(session)
+            await self.receive(subscriber, "ready")
+            await replacement.send(SCORE)
+            await self.rejected(replacement, "rate_limit")
+            await self.receive(subscriber, "disconnected")
+            now.return_value = 1
+            resumed = await self.resume(session)
+            await self.receive(subscriber, "ready")
+            await resumed.send(SCORE)
+            await self.receive(subscriber, "score")
+            await resumed.send('{"type":"stop"}')
+            await self.receive(subscriber, "stopped")
+
+
+class ServerTest(ServerCase):
+    async def asyncSetUp(self):
+        await self.start_server()
 
     async def test_forward_and_cache_original_score(self):
         publisher, session = await self.create()

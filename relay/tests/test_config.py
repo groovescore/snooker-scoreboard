@@ -3,7 +3,7 @@
 
 import unittest
 
-from grooverelay.config import load_config
+from grooverelay.config import Limits, load_config
 
 
 class ConfigTest(unittest.TestCase):
@@ -14,6 +14,18 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.port, 8765)
         self.assertEqual(config.publisher_origins, {None})
         self.assertEqual(len(config.secret), 32)
+        self.assertEqual(config.limits, Limits(200, 20, 500, 50, 20, 30, 10))
+
+    def test_limit_overrides(self):
+        env = {
+            "GROOVERELAY_SECRET": "a" * 32,
+            "GROOVERELAY_MAX_CONNECTIONS": "100",
+            "GROOVERELAY_MAX_PUBLISHERS": "25",
+            "GROOVERELAY_MAX_SESSIONS": "200",
+        }
+        self.assertEqual(load_config(env).limits, Limits(
+            max_connections=100, max_publishers=25, max_sessions=200,
+        ))
 
     def test_deployment(self):
         env = {
@@ -42,6 +54,7 @@ class ConfigTest(unittest.TestCase):
         for name, values in (
             ("GROOVERELAY_HOST", ["", "not an address"]),
             ("PORT", ["", "abc", "0", "-1", "65536"]),
+            ("GROOVERELAY_MAX_CONNECTIONS", ["", "abc", "0", "-1", "1.5"]),
             ("GROOVERELAY_SECRET", ["", "a" * 31]),
             ("GROOVERELAY_PUBLISHER_ORIGINS", [
                 "", "*", "null", "https://*.example.org", "example.org",
