@@ -40,7 +40,7 @@ subscribe using the printed code in place of `ABC123`:
 python tools/subscriber.py ABC123
 ```
 
-The subscriber prints the current state immediately and subsequent
+The subscriber prints the current session information and state, then
 updates as they arrive. Press Ctrl-C in the publisher to send `stop`.
 The subscriber should print `stopped` and remain connected. Press Ctrl-C
 in the subscriber to exit.
@@ -77,6 +77,28 @@ The relay authenticates tokens with HMAC-SHA256. Keep the secret private.
 A public viewing code alone never authorizes publishing. Sessions expire
 24 hours after creation, even when idle or resumed after a restart. Scores
 are held in memory only while the publisher is connected.
+
+### Session metadata
+
+After `created` or `resumed`, publishers may send a title and update it
+without sending a score. The title is at most 64 Unicode code points.
+Omitting the message retains the last title; an empty string clears it.
+
+```json
+{"type":"publisher_info","title":"Table 3"}
+```
+
+For a known session, subscribers receive `session_info` before the current
+state and again when the title changes. `expires` is the original session
+expiry in Unix milliseconds. An unknown code gets only `waiting` until a
+session is established.
+
+```json
+{"type":"session_info","title":"Table 3","expires":1798735320000}
+```
+
+The relay retains the title across stops and disconnects until expiry,
+but not across restarts. Publishers should resend it after setup.
 
 ## Service configuration
 
@@ -120,7 +142,7 @@ The relay logs the effective limits at startup.
 | `GROOVERELAY_MAX_PUBLISHERS` | 50 | Concurrent publishers across all sessions |
 | `GROOVERELAY_MAX_SUBSCRIBERS_PER_SESSION` | 20 | Subscribers per viewing code, including those waiting for a publisher |
 | `GROOVERELAY_MAX_CREATIONS_PER_MINUTE` | 30 | Successful `create` requests across the relay in the last 60 seconds |
-| `GROOVERELAY_MAX_SCORES_PER_SECOND` | 10 | Accepted `score` messages for one session in the last second |
+| `GROOVERELAY_MAX_SCORES_PER_SECOND` | 10 | Accepted `score` and `publisher_info` messages per session in the last second, counted separately |
 
 Limits apply together. For example, 20 publishers with five subscribers
 each use 120 of the 200 connection slots. A waiting subscriber consumes a
@@ -128,7 +150,8 @@ connection slot but does not reserve a session. A publisher that sends
 `stop` frees its publisher slot, not its 24-hour reservation.
 
 The rate limits use sliding windows. Reconnecting does not reset a
-session's score rate or count as a new creation. `stop` is not a score.
+session's score or metadata counters or count as a new creation. `stop`
+uses neither counter.
 An authenticated replacement can reuse the existing publisher slot, but
 still needs room to open a new connection. After a restart, counters and
 rate windows start empty. Resuming a session the relay no longer knows
@@ -136,9 +159,9 @@ requires a free reservation as well as a publisher slot.
 
 At the connection limit, the relay rejects WebSocket upgrades with HTTP
 503. Other limits return `error` with `retryable: true` and close the
-requesting connection. Exceeding the score rate disconnects that publisher;
-it does not silently drop individual scores. Clients should retry with
-backoff and resend the latest snapshot after resuming.
+requesting connection. Exceeding either update rate disconnects that
+publisher; it does not silently drop individual updates. Clients should
+retry with backoff and resend the latest snapshot after resuming.
 
 These limits do not enforce a per-IP quota or cap outbound bandwidth.
 In particular, each score can be forwarded to multiple subscribers.
