@@ -36,6 +36,19 @@ it('accepts session acknowledgements, state changes and errors', () => {
     expect(parse_live_message(JSON.stringify(message))).toStrictEqual(message);
 });
 
+it('requires a bounded title and relay expiry in session metadata', () => {
+  const info = { type: 'session_info', title: '', expires: 1786406400000 };
+  for (const title of ['', '🎱'.repeat(64)]) {
+    const raw: string = JSON.stringify({ ...info, title });
+    expect(parse_live_message(raw)).toEqual({ ...info, title });
+  }
+  for (const change of [
+    { title: undefined }, { title: 1 }, { title: '🎱'.repeat(65) }, { expires: undefined },
+    { expires: 0 }, { expires: 1.5 }, { token: 'opaque' }, { type: 'publisher_info' },
+  ])
+    expect(parse_live_message(JSON.stringify({ ...info, ...change }))).toBeUndefined();
+});
+
 it('rejects malformed or unexpected relay messages', () => {
   for (const raw of [null, new Uint8Array(), '', '{', '[]', 'null', 'true', '"ready"'])
     expect(parse_live_message(raw)).toBeUndefined();
