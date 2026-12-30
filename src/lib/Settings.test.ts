@@ -30,6 +30,26 @@ it('remembers names by default and validates the setting independently of fullsc
   expect(new Settings('test').remember_names).toBe(false);
 });
 
+it('remembers and clears the live title independently of other preferences', () => {
+  const settings: Settings = new Settings('test');
+  expect(settings.live_title).toBe('');
+  settings.fullscreen = true;
+  const title: string = '🎱'.repeat(64);
+  settings.live_title = title;
+  settings.live_title = title + '!';
+  expect(new Settings('test').live_title).toBe(title);
+  settings.live_title = '';
+  expect(new Settings('test').live_title).toBe('');
+  expect(settings.fullscreen).toBe(true);
+});
+
+it.each([42, null, '🎱'.repeat(65)])('ignores a malformed stored title %s', (value: unknown) => {
+  localStorage.setItem('test-settings', JSON.stringify({ schema_version: 1, live_title: value, fullscreen: true }));
+  const settings: Settings = new Settings('test');
+  expect(settings.live_title).toBe('');
+  expect(settings.fullscreen).toBe(true);
+});
+
 it('defaults to keeping ten games without writing settings', () => {
   expect(new Settings('test').game_retention).toBe(10);
   expect(localStorage.getItem('test-settings')).toBeNull();

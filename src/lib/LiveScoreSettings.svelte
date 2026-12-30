@@ -4,18 +4,44 @@
   import { generate } from 'lean-qr';
   import type { LiveStatus } from './LiveConnection.ts';
   import type { LiveSharing } from './LiveSharing.svelte.ts';
+  import { max_title_length } from './live-protocol.ts';
+  import type { Settings } from './Settings.ts';
 
   interface Props {
+    settings: Settings;
     sharing: LiveSharing;
     active: boolean;
   }
 
-  let { sharing, active }: Props = $props();
+  let { settings, sharing, active }: Props = $props();
+  let title: string = $derived(settings.live_title);
+  let input: HTMLInputElement;
   let dialog: HTMLDialogElement | undefined = $state();
   let canvas: HTMLCanvasElement | undefined = $state();
   const url: string = $derived(`https://groovescore.app/live/#${sharing.code}`);
   // Refresh on entry to Settings or a new expiry, not on every clock tick.
   const remaining: number = $derived((sharing.expires ?? 0) - Date.now());
+
+  function edit_title(): void {
+    // HTML maxlength counts UTF-16 code units, not Unicode code points.
+    const characters: string[] = [...input.value];
+    if (characters.length > max_title_length)
+      input.value = characters.slice(0, max_title_length).join('');
+    title = input.value;
+  }
+
+  function save_title(): void {
+    if (title !== settings.live_title) {
+      settings.live_title = title;
+      sharing.publisher.set_title(title);
+    }
+  }
+
+  function clear_title(): void {
+    title = '';
+    save_title();
+    input.focus();
+  }
 
   function duration(ms: number): string {
     const hours: number = Math.floor(ms / 3600000);
@@ -57,6 +83,30 @@
   }
 </script>
 
+<label for='live-title'>Title (optional)</label>
+<div class='entry' onfocusout={(event) => {
+  // Moving focus to the clear button must not publish the draft first.
+  if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)))
+    save_title();
+}}>
+  <input id='live-title' type='text' autocomplete='off' placeholder='Venue, table or event'
+	 bind:this={input} value={title} oninput={edit_title}
+	 onkeydown={(event) => {
+	   if (event.key === 'Enter' && !event.isComposing)
+	     save_title();
+	 }} />
+  {#if title}
+    <button class='clear' aria-label='Clear title' title='Clear title'
+	    onmousedown={(event) => event.preventDefault()}
+	    onclick={clear_title}>
+      <svg width='22' height='22' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'
+	   stroke-linecap='round' fill='none' aria-hidden='true'>
+	<path d='M6 6l12 12M6 18L18 6' />
+      </svg>
+    </button>
+  {/if}
+</div>
+
 <div role='status' class={{ connected: sharing.status.type === 'connected', error: !sharing.enabled }}>
   {#if sharing.enabled}<span aria-hidden='true'>●</span>{/if}
   {message(sharing.status)}
@@ -86,6 +136,35 @@
 {/if}
 
 <style>
+  label {
+    display: block;
+    margin: 20px 0 6px;
+    font-weight: 600;
+  }
+
+  .entry {
+    display: flex;
+    border: 1px solid #91a7a1;
+    border-radius: 10px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 50px;
+    box-sizing: border-box;
+    padding: 10px 14px;
+    border: none;
+    border-radius: inherit;
+    color: inherit;
+    font: inherit;
+  }
+
+  input:focus-visible, .clear:focus-visible {
+    outline: 3px solid #347aca;
+    outline-offset: 2px;
+  }
+
   [role='status'] {
     font-weight: 600;
     color: #895000;
@@ -147,7 +226,7 @@
     background: #e4efea;
   }
 
-  .qr {
+  .qr, .clear {
     flex: none;
     width: 48px;
     padding: 8px;
