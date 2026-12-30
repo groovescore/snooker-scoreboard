@@ -34,6 +34,7 @@
   const relay: string = import.meta.env.DEV ? 'ws://127.0.0.1:8765' : 'wss://relay.groovescore.app';
   const sharing: LiveSharing = new LiveSharing(relay, saveprefix);
   onMount(() => {
+    sharing.publisher.set_title(settings.live_title);
     sharing.restore();
     return () => sharing.publisher.close();
   });

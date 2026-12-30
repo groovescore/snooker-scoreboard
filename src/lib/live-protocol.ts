@@ -5,6 +5,7 @@ import type { LiveScore } from './live-score.ts';
 
 const version: number = 1;
 const max_bytes: number = 2048;
+export const max_title_length: number = 64;
 
 export type LiveSession = { code: string, expires: number, token: string };
 
@@ -70,7 +71,7 @@ function valid_score(value: unknown): value is LiveScore {
 }
 
 export function valid_title(title: unknown): title is string {
-  return typeof title === 'string' && [...title].length <= 64;
+  return typeof title === 'string' && [...title].length <= max_title_length;
 }
 
 function valid_expiry(expires: unknown): boolean {
