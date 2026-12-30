@@ -63,6 +63,15 @@ class Relay:
         self.publisher_origins = config.publisher_origins
         self.channels: dict[str, Channel] = {}
         self.tasks = tasks
+        self.session_count = 0
+        self.publisher_count = 0
+        self.subscriber_count = 0
+
+    def _log_activity(self, event: str) -> None:
+        logger.info(
+            "%s (sessions=%d, publishers=%d, subscribers=%d)",
+            event, self.session_count, self.publisher_count, self.subscriber_count,
+        )
 
     def _check_expiry(self, code: str, channel: Channel) -> None:
         session = channel.session
@@ -74,11 +83,13 @@ class Relay:
         del self.channels[code]
         if channel.timer is not None:
             channel.timer.cancel()
-        logger.info("Session expired")
+        self.session_count -= 1
         channel.update(EXPIRED)
         if channel.publisher is not None:
             self.tasks.create_task(_finish(channel.publisher, EXPIRED))
             channel.publisher = None
+            self.publisher_count -= 1
+        self._log_activity("Session expired")
 
     def _schedule_expiry(self, session: Session, channel: Channel) -> None:
         # Recheck wall time when the monotonic timer fires, including if
@@ -98,19 +109,25 @@ class Relay:
             self.channels[code] = Channel()
         return self.channels[code]
 
-    async def _publish(self, ws: ServerConnection, session: Session, ack: str) -> None:
+    async def _publish(
+        self, ws: ServerConnection, session: Session, ack: str, event: str
+    ) -> None:
         channel = self._channel(session.code)
         if channel.session is None:
             channel.session = session
+            self.session_count += 1
             self._schedule_expiry(session, channel)
             if channel.message == EXPIRED:
                 raise SessionExpired
 
         previous = channel.publisher
         channel.publisher = ws
-        if previous is not None:
-            logger.info("Publisher replaced")
+        if previous is None:
+            self.publisher_count += 1
+        else:
             self.tasks.create_task(previous.close())
+            event += "; publisher replaced"
+        self._log_activity(event)
         channel.update(_message("ready"))
         try:
             await ws.send(ack)
@@ -125,7 +142,8 @@ class Relay:
                     raise protocol.InvalidMessage
                 if protocol.parse_update(raw) == "stop":
                     channel.publisher = None
-                    logger.info("Publisher stopped")
+                    self.publisher_count -= 1
+                    self._log_activity("Publisher stopped")
                     channel.update(_message("stopped"))
                     return
                 channel.update(raw)
@@ -133,14 +151,16 @@ class Relay:
             # A replaced connection must not disconnect its successor.
             if channel.publisher is ws:
                 channel.publisher = None
-                logger.info("Publisher disconnected")
+                self.publisher_count -= 1
+                self._log_activity("Publisher disconnected")
                 channel.update(_message("disconnected"))
 
     async def _subscribe(self, ws: ServerConnection, code: str) -> None:
         channel = self._channel(code)
         changed = asyncio.Event()
         channel.subscribers.add(changed)
-        logger.info("Subscriber connected")
+        self.subscriber_count += 1
+        self._log_activity("Subscriber connected")
         # No client messages are valid after subscribe. Wake the sender
         # both on unsolicited input and when a quiet subscriber goes away.
         incoming = asyncio.create_task(ws.recv())
@@ -161,7 +181,8 @@ class Relay:
             incoming.cancel()
             await asyncio.gather(incoming, return_exceptions=True)
             channel.subscribers.remove(changed)
-            logger.info("Subscriber disconnected")
+            self.subscriber_count -= 1
+            self._log_activity("Subscriber disconnected")
             if not channel.subscribers and channel.session is None:
                 del self.channels[code]
 
@@ -183,15 +204,14 @@ class Relay:
             return
         if setup["type"] == "create":
             session, token = self.sessions.create()
-            logger.info("Session created")
             ack = _message("created", code=session.code, expires=session.expires, token=token)
+            await self._publish(ws, session, ack, "Session created")
         else:
             token = setup["token"]
             assert isinstance(token, str)
             session = self.sessions.resume(token)
-            logger.info("Session resumed")
             ack = _message("resumed", code=session.code, expires=session.expires)
-        await self._publish(ws, session, ack)
+            await self._publish(ws, session, ack, "Session resumed")
 
     async def handle(self, ws: ServerConnection) -> None:
         try:
