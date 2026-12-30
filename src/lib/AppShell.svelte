@@ -12,16 +12,31 @@
 </script>
 
 <script lang='ts'>
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
+  import type { LiveSharing } from './LiveSharing.svelte.ts';
+  import SharingIcon from './SharingIcon.svelte';
 
   interface Props {
     page: ShellPage;
+    sharing: LiveSharing;
+    active: boolean;
     on_navigate: (page: ShellPage) => void;
     on_resume?: () => void;
     children: Snippet;
   }
 
-  let { page, on_navigate, on_resume, children }: Props = $props();
+  let { page, sharing, active, on_navigate, on_resume, children }: Props = $props();
+  const ready: boolean = $derived(sharing.status.type === 'connected' && !active);
+  const sharing_title: string = $derived(`${ready ? 'Connected — no active game' : sharing.label} · Live score settings`);
+
+  async function show_sharing(): Promise<void> {
+    on_navigate('settings');
+    await tick();
+    const card: HTMLElement | null = document.getElementById('live-score');
+    card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: 'nearest' });
+  }
+
   const title: string = $derived(pages.find(item => item.id === page)?.label ?? '');
 </script>
 
@@ -39,6 +54,12 @@
 	</svg>
 	Groovescore
       </div>
+      {#if sharing.label}
+	<button class={{ sharing: true, ready, warning: sharing.status.type !== 'connected' }}
+		title={sharing_title} aria-label={sharing_title} onclick={show_sharing}>
+	  <SharingIcon />
+	</button>
+      {/if}
       {#if on_resume}
 	<button class='resume' onclick={on_resume}>
 	  <svg viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'><path d='M6 3v18l15-9z' /></svg>
@@ -102,6 +123,8 @@
   }
 
   .brand {
+    flex: none;
+    margin-right: auto;
     font-size: 1.4em;
     font-weight: 750;
     letter-spacing: -.055em;
@@ -136,6 +159,24 @@
     flex: none;
   }
 
+  .sharing {
+    flex: none;
+    width: 48px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    color: var(--accent);
+    font-size: 1.2em;
+  }
+
+  .sharing.ready {
+    color: #58796f;
+  }
+
+  .sharing.warning {
+    color: #986000;
+  }
+
   .resume {
     padding: 10px 20px;
     min-height: 52px;
@@ -151,7 +192,7 @@
       background: var(--ink);
     }
 
-    nav button:hover {
+    nav button:hover, .sharing:hover {
       background: #e4efea;
     }
   }
@@ -217,6 +258,17 @@
 
     button {
       font-size: 1rem;
+    }
+  }
+
+  @media (max-width: 450px) {
+    .sharing + .resume {
+      padding-inline: 8px;
+      line-height: 1.15;
+    }
+
+    .sharing + .resume svg {
+      display: none;
     }
   }
 
