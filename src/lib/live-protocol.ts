@@ -14,6 +14,7 @@ export type LiveSetup =
   | { type: 'subscribe', code: string };
 
 export type LiveUpdate =
+  | { type: 'session_info', title: string, expires: number }
   | { type: 'waiting' | 'ready' | 'stopped' | 'disconnected' }
   | { type: 'score', score: LiveScore };
 
@@ -68,9 +69,16 @@ function valid_score(value: unknown): value is LiveScore {
       typeof pot === 'number' && Number.isInteger(pot) && pot >= 1 && pot <= 7);
 }
 
+export function valid_title(title: unknown): title is string {
+  return typeof title === 'string' && [...title].length <= 64;
+}
+
+function valid_expiry(expires: unknown): boolean {
+  return typeof expires === 'number' && Number.isSafeInteger(expires) && expires > 0;
+}
+
 function valid_details(code: unknown, expires: unknown): boolean {
-  return typeof code === 'string' && normalize_code(code) === code &&
-    typeof expires === 'number' && Number.isSafeInteger(expires) && expires > 0;
+  return typeof code === 'string' && normalize_code(code) === code && valid_expiry(expires);
 }
 
 function valid_credentials(value: Record<'code' | 'expires' | 'token', unknown>): boolean {
@@ -94,6 +102,8 @@ function valid_message(value: unknown): value is LiveMessage {
     case 'error':
       return fields(value, 'type', 'reason', 'retryable') &&
         typeof value.reason === 'string' && typeof value.retryable === 'boolean';
+    case 'session_info':
+      return fields(value, 'type', 'title', 'expires') && valid_title(value.title) && valid_expiry(value.expires);
     case 'score':
       return fields(value, 'type', 'score') && valid_score(value.score);
     case 'waiting':
