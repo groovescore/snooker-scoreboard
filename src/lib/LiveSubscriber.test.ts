@@ -46,6 +46,20 @@ it('does not open a connection until given a valid code', () => {
   expect(subscriber.status.type).toBe('connecting');
 });
 
+it('accepts session metadata before the first state and independently of scores', () => {
+  const info: LiveUpdate = { type: 'session_info', title: '', expires: 86400000 };
+  const score: LiveUpdate = { type: 'score', score: live_score(new State(new_options())) };
+  const renamed: LiveUpdate = { ...info, title: 'Table 3' };
+  subscriber.subscribe('ABC123');
+  sockets[0].open();
+  sockets[0].receive(info);
+  expect(subscriber.status.type).toBe('connected');
+  sockets[0].receive(score);
+  sockets[0].receive(renamed);
+  expect(updates).toEqual([info, score, renamed]);
+  expect(statuses).toEqual([{ type: 'connecting' }, { type: 'connected' }]);
+});
+
 it('distinguishes publisher state changes from loss of the subscriber connection', () => {
   const messages: LiveUpdate[] = [
     { type: 'waiting' }, { type: 'ready' },

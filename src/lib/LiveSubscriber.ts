@@ -28,6 +28,7 @@ export class LiveSubscriber extends LiveConnection {
 
   protected receive(message: LiveMessage): void {
     switch (message.type) {
+      case 'session_info':
       case 'waiting':
       case 'ready':
       case 'score':
