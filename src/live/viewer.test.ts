@@ -91,6 +91,38 @@ it('replaces unverified history with metadata and keeps expired sessions for ano
   expect(new RecentSessions(relay).entries.map((item: RecentSession) => item.title)).toEqual(['Another table']);
 });
 
+it('removes just one use of a code and clears all remaining history', () => {
+  const recent: RecentSessions = new RecentSessions(relay);
+  recent.remember('ABC123', { title: 'Club', expires: day });
+  vi.setSystemTime(day);
+  recent.remember('ABC123');
+  recent.remember('XYZ789');
+  recent.remove(recent.entries[2]);
+  expect(new RecentSessions(relay).entries).toEqual([
+    { code: 'XYZ789', viewed: day }, { code: 'ABC123', viewed: day },
+  ]);
+  recent.clear();
+  expect(new RecentSessions(relay).entries).toEqual([]);
+});
+
+it('keeps watching without restoring removed history on metadata updates', () => {
+  const sockets: TestSocket[] = mock_sockets();
+  const recent: RecentSessions = new RecentSessions(relay);
+  const viewing: Viewing = new Viewing(relay, recent);
+  viewing.show('ABC123');
+  sockets[0].open();
+  sockets[0].receive({ type: 'session_info', title: 'Club', expires: day });
+  expect(recent.entries).toHaveLength(1);
+  recent.remove(recent.entries[0]);
+  sockets[0].receive({ type: 'session_info', title: 'Table 3', expires: day });
+  expect(viewing.info?.title).toBe('Table 3');
+  expect(recent.entries).toEqual([]);
+  viewing.show('ABC123');
+  expect(recent.entries[0].title).toBe('Table 3');
+  expect(sockets).toHaveLength(1);
+  viewing.close();
+});
+
 it('ignores malformed local history and invalid preferences', () => {
   const settings: ViewerSettings = new ViewerSettings();
   settings.save();

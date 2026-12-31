@@ -48,6 +48,19 @@ export class RecentSessions {
     }
   }
 
+  remove(session: RecentSession): void {
+    this.save(this.entries.filter((item: RecentSession) => item !== session));
+  }
+
+  clear(): void {
+    this.save([]);
+  }
+
+  has_current(code: string): boolean {
+    return this.entries.some((item: RecentSession) => item.code === code &&
+      (item.expires === undefined || item.expires > Date.now()));
+  }
+
   prune(now: number = Date.now()): void {
     const retained: RecentSession[] = this.entries.filter((item: RecentSession) =>
       (item.expires ?? item.viewed) + day > now);

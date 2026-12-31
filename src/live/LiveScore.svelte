@@ -105,29 +105,4 @@
     font-size: 1rem;
     color: #a12032;
   }
-
-  .viewer-actions {
-    grid-template-columns: minmax(0, 14em) 1fr;
-    row-gap: 16px;
-  }
-
-  .viewer-actions > div {
-    grid-column: 1 / -1;
-  }
-
-  .viewer-actions p {
-    text-wrap: wrap;
-  }
-
-  @media (width > 410px) {
-    .plain {
-      justify-self: start;
-    }
-  }
-
-  @media (max-width: 410px) {
-    .viewer-actions {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
 </style>

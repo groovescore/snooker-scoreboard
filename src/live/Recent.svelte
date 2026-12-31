@@ -24,6 +24,11 @@
     recent.prune(now);
   }
 
+  function clear_recent(): void {
+    if (window.confirm('Clear all recent sessions on this device? Live sessions will not be affected.'))
+      recent.clear();
+  }
+
   onMount(refresh);
 
   // Update relative times once a minute, but remove actions at expiry.
@@ -41,18 +46,26 @@
 <svelte:window onfocus={refresh} />
 
 {#snippet description(item: RecentSession)}
-  <div>
-    <h3>{item.title || item.code}</h3>
-    <p>
-      {#if item.title}<code>{item.code}</code> · {/if}
-      {#if item.expires === undefined}
-	Expiry unknown
-      {:else if item.expires > now}
-	Expires in {duration(item.expires - now)}
-      {:else}
-	Expired {duration(now - item.expires)} ago
-      {/if}
-    </p>
+  <div class='description'>
+    <div>
+      <h3>{item.title || item.code}</h3>
+      <p>
+        {#if item.title}<code>{item.code}</code> · {/if}
+        {#if item.expires === undefined}
+          Expiry unknown
+        {:else if item.expires > now}
+          Expires in {duration(item.expires - now)}
+        {:else}
+          Expired {duration(now - item.expires)} ago
+        {/if}
+      </p>
+    </div>
+    <button class='remove' aria-label={`Remove ${item.title || item.code} from recent sessions`}
+            onclick={() => recent.remove(item)}>
+      <svg viewBox='0 0 24 24' stroke='currentColor' stroke-width='2' stroke-linecap='round' fill='none' aria-hidden='true'>
+        <path d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7' />
+      </svg>
+    </button>
   </div>
 {/snippet}
 
@@ -78,7 +91,46 @@
   </section>
 {/if}
 
+{#if recent.entries.length}
+  <button class='clear' onclick={clear_recent}>Clear recent sessions</button>
+{/if}
+
 <style>
+  .description {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .description .remove {
+    flex: none;
+    width: 52px;
+    background: transparent;
+    padding: 0;
+  }
+
+  .clear {
+    display: block;
+    margin: 16px auto 0;
+    min-height: 52px;
+    padding: 10px 16px;
+    border: 1px solid currentColor;
+    border-radius: 10px;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .description .remove, .clear {
+    color: #a12032;
+  }
+
+  .description .remove:enabled:hover, .clear:hover {
+    background: #fff1f2;
+  }
+
   section {
     --heading-gap: 22px;
   }
