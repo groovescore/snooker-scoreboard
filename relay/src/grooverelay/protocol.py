@@ -122,6 +122,11 @@ def parse_update(raw: str | bytes) -> dict[str, object]:
             return message
         case {"type": "publisher_info", "title": str(title), **extra} if not extra and len(title) <= 64:
             return message
+        case {"type": "highlight", "text": str(text), **extra} if text.strip() and len(text) <= 64:
+            if not extra and "{time}" not in text:
+                return message
+            if extra.keys() == {"seconds"} and _integer(extra["seconds"]) and text.count("{time}") == 1:
+                return message
         case {"type": "score", "score": score, **extra} if not extra:
             _validate_score(score)
             return message

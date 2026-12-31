@@ -19,7 +19,9 @@ export type LiveUpdate =
   | { type: 'waiting' | 'ready' | 'stopped' | 'disconnected' }
   | { type: 'score', score: LiveScore };
 
-export type LiveMessage = LiveUpdate
+export type LiveHighlight = { type: 'highlight', text: string, seconds?: number };
+
+export type LiveMessage = LiveUpdate | LiveHighlight
   | ({ type: 'created' } & LiveSession)
   | { type: 'resumed', code: string, expires: number }
   | { type: 'expired' }
@@ -103,6 +105,12 @@ function valid_message(value: unknown): value is LiveMessage {
     case 'error':
       return fields(value, 'type', 'reason', 'retryable') &&
         typeof value.reason === 'string' && typeof value.retryable === 'boolean';
+    case 'highlight':
+      if (!('text' in value) || typeof value.text !== 'string' || !value.text.trim() || [...value.text].length > 64)
+        return false;
+      if ('seconds' in value)
+        return fields(value, 'type', 'text', 'seconds') && total(value.seconds) && value.text.split('{time}').length === 2;
+      return fields(value, 'type', 'text') && !value.text.includes('{time}');
     case 'session_info':
       return fields(value, 'type', 'title', 'expires') && valid_title(value.title) && valid_expiry(value.expires);
     case 'score':

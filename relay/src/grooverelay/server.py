@@ -54,13 +54,15 @@ class Channel:
 
     session: Session | None = None
     publisher: ServerConnection | None = None
-    subscribers: set[asyncio.Event] = field(default_factory=set)
+    # One pending highlight per connected sender, never part of the session cache.
+    subscribers: dict[asyncio.Event, str | None] = field(default_factory=dict)
     info: str | None = None
     message: str = _message("waiting")
     revision: int = 0
     timer: asyncio.TimerHandle | None = None
     score_times: deque[float] = field(default_factory=deque)
     info_times: deque[float] = field(default_factory=deque)
+    highlight_times: deque[float] = field(default_factory=deque)
 
     def update_info(self, title: str) -> None:
         assert self.session is not None
@@ -193,6 +195,12 @@ class Relay:
                     assert isinstance(title, str)
                     channel.update_info(title)
                     continue
+                if update["type"] == "highlight":
+                    _check_rate(channel.highlight_times, self.limits.max_scores_per_second, 1)
+                    for changed in channel.subscribers:
+                        channel.subscribers[changed] = raw
+                        changed.set()
+                    continue
                 if update["type"] == "stop":
                     channel.publisher = None
                     self.publisher_count -= 1
@@ -214,7 +222,7 @@ class Relay:
         if len(channel.subscribers) >= self.limits.max_subscribers_per_session:
             raise LimitReached("subscriber_limit")
         changed = asyncio.Event()
-        channel.subscribers.add(changed)
+        channel.subscribers[changed] = None
         self.subscriber_count += 1
         self._log_activity("Subscriber connected")
         # No client messages are valid after subscribe. Wake the sender
@@ -239,11 +247,15 @@ class Relay:
                         await ws.send(message)
                         if message == EXPIRED:
                             return
+                    highlight = channel.subscribers[changed]
+                    if highlight is not None:
+                        channel.subscribers[changed] = None
+                        await ws.send(highlight)
                 await changed.wait()
         finally:
             incoming.cancel()
             await asyncio.gather(incoming, return_exceptions=True)
-            channel.subscribers.remove(changed)
+            del channel.subscribers[changed]
             self.subscriber_count -= 1
             self._log_activity("Subscriber disconnected")
             if not channel.subscribers and channel.session is None:
