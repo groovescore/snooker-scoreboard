@@ -32,6 +32,7 @@ it('keeps OBS configuration in the URL, independent of later preferences', () =>
   settings.title = false;
   settings.wordmark = false;
   settings.highlights = false;
+  settings.scoreboard_highlights = false;
   expect(settings.auto_hide).toBe(false);
   settings.auto_hide = true;
   settings.fullscreen = true;
@@ -40,16 +41,26 @@ it('keeps OBS configuration in the URL, independent of later preferences', () =>
   expect(restored.fullscreen).toBe(true);
   expect(restored.auto_hide).toBe(true);
   const url: URL = new URL(viewer_url('ABC123', restored.overlay));
-  expect(url.href).toBe('http://localhost:5173/live/?mode=overlay&title=0&wordmark=0&highlights=0#ABC123');
+  expect(url.href).toBe('http://localhost:5173/live/?mode=overlay&title=0&wordmark=0&highlights=0&scoreboard_highlights=0#ABC123');
   restored.title = true;
   restored.wordmark = true;
   restored.highlights = true;
+  restored.scoreboard_highlights = true;
   restored.save();
-  expect(overlay_options(url.search)).toEqual({ title: false, wordmark: false, highlights: false });
-  expect(overlay_options('?mode=overlay&title=0')).toEqual({ title: false, wordmark: true, highlights: true });
+  expect(overlay_options(url.search)).toEqual({
+    title: false, wordmark: false, highlights: false, scoreboard_highlights: false,
+  });
+  expect(overlay_options('?mode=overlay&title=0')).toEqual({
+    title: false, wordmark: true, highlights: true, scoreboard_highlights: true,
+  });
+  expect(overlay_options('?mode=overlay&scoreboard_highlights=0')).toEqual({
+    title: true, wordmark: true, highlights: true, scoreboard_highlights: false,
+  });
   expect(viewer_url('ABC123')).toBe('http://localhost:5173/live/#ABC123');
   expect(overlay_options('?title=0')).toBeUndefined();
-  expect(overlay_options('?mode=overlay')).toEqual({ title: true, wordmark: true, highlights: true });
+  expect(overlay_options('?mode=overlay')).toEqual({
+    title: true, wordmark: true, highlights: true, scoreboard_highlights: true,
+  });
 });
 
 it('shows overlay balls from 14 points and groups by value only after ten pots', () => {
@@ -128,7 +139,9 @@ it('ignores malformed local history and invalid preferences', () => {
   const settings: ViewerSettings = new ViewerSettings();
   settings.save();
   localStorage.setItem(localStorage.key(0), JSON.stringify({ title: 0, fullscreen: true }));
-  expect(new ViewerSettings().overlay).toEqual({ title: true, wordmark: true, highlights: true });
+  expect(new ViewerSettings().overlay).toEqual({
+    title: true, wordmark: true, highlights: true, scoreboard_highlights: true,
+  });
   expect(new ViewerSettings().fullscreen).toBe(true);
   new RecentSessions(relay).remember('ABC123');
   localStorage.setItem(localStorage.key(1), JSON.stringify([

@@ -73,6 +73,13 @@
     }} />
   </label>
   <p id='highlights-help'>Occasionally display information about the current frame, such as the points difference and points remaining.</p>
+  <label>
+    Include highlights from scoreboard
+    <input type='checkbox' disabled={!settings.highlights} checked={settings.scoreboard_highlights} onchange={(event) => {
+      settings.scoreboard_highlights = event.currentTarget.checked;
+      settings.save();
+    }} />
+  </label>
   <div class='actions'>
     <button class='secondary' onclick={() => preview.showModal()}>Preview overlay</button>
     {#if configuring === 'overlay'}

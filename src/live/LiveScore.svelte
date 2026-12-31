@@ -55,7 +55,8 @@
   <div>
     <h2>Streaming overlay</h2>
     <p>Session title {settings.title ? 'on' : 'off'}, wordmark {settings.wordmark ? 'on' : 'off'},
-      highlights {settings.highlights ? 'on' : 'off'}.</p>
+      highlights {settings.highlights ? 'on' : 'off'}{#if settings.highlights},
+        scoreboard highlights {settings.scoreboard_highlights ? 'on' : 'off'}{/if}.</p>
   </div>
   <CopyUrl {code} {recent} overlay={settings.overlay} icon />
   {@render configure_button('overlay')}
