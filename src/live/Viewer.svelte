@@ -1,0 +1,78 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org> -->
+<script lang='ts'>
+  import { onMount } from 'svelte';
+  import About from '../lib/About.svelte';
+  import AppShell, { viewer_pages, type ViewerPage } from '../lib/AppShell.svelte';
+  import { normalize_code } from '../lib/live-protocol.ts';
+  import { overlay_options, relay_url, type OverlayOptions } from '../lib/live-url.ts';
+  import LiveScore from './LiveScore.svelte';
+  import Recent from './Recent.svelte';
+  import Settings from './Settings.svelte';
+  import { RecentSessions } from './RecentSessions.svelte.ts';
+  import { ViewerSettings } from './ViewerSettings.svelte.ts';
+  import { Viewing } from './Viewing.svelte.ts';
+  import './viewer.css';
+
+  // OBS sources are configured entirely by URL, never by browser storage.
+  const overlay: OverlayOptions | undefined = overlay_options(location.search);
+  const recent: RecentSessions | undefined = overlay ? undefined : new RecentSessions(relay_url);
+  const settings: ViewerSettings | undefined = overlay ? undefined : new ViewerSettings();
+  const viewing: Viewing = new Viewing(relay_url, recent);
+  let page: ViewerPage = $state('watch');
+  let input: string = $state('');
+  let configuring: boolean = $state(false);
+
+  function navigate(next: ViewerPage): void {
+    page = next;
+    configuring = false;
+    window.scrollTo(0, 0);
+  }
+
+  function configure(): void {
+    navigate('settings');
+    configuring = true;
+  }
+
+  function show(code: string): void {
+    input = code;
+    if (location.hash !== `#${code}`)
+      history.pushState(null, '', `#${code}`);
+    viewing.show(code);
+  }
+
+  function read_code(): void {
+    input = location.hash.slice(1);
+    const code: string | undefined = normalize_code(input);
+    if (!code) {
+      viewing.close();
+      navigate('watch');
+      return;
+    }
+    if (code !== input)
+      history.replaceState(null, '', `#${code}`);
+    show(code);
+  }
+
+  onMount(() => {
+    read_code();
+    return () => viewing.close();
+  });
+</script>
+
+<svelte:window onhashchange={read_code} />
+
+{#if !overlay}
+  <AppShell viewer pages={viewer_pages} {page} on_navigate={navigate}
+	    on_resume={viewing.active ? () => show(viewing.code) : undefined}>
+    {#if page === 'watch'}
+      <LiveScore bind:input {settings} {recent} {show} {configure} />
+    {:else if page === 'recent'}
+      <Recent {settings} {recent} {show} />
+    {:else if page === 'settings'}
+      <Settings {settings} on_back={configuring ? () => navigate('watch') : undefined} />
+    {:else}
+      <About viewer />
+    {/if}
+  </AppShell>
+{/if}
