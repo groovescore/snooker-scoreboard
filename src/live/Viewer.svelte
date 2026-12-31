@@ -5,6 +5,7 @@
   import About from '../lib/About.svelte';
   import AppShell, { viewer_pages, type ViewerPage } from '../lib/AppShell.svelte';
   import { normalize_code } from '../lib/live-protocol.ts';
+  import type { LiveHighlight } from '../lib/live-protocol.ts';
   import { overlay_options, relay_url, type OverlayOptions } from '../lib/live-url.ts';
   import LiveScore from './LiveScore.svelte';
   import Overlay from './Overlay.svelte';
@@ -20,7 +21,8 @@
   const overlay: OverlayOptions | undefined = overlay_options(location.search);
   const recent: RecentSessions | undefined = overlay ? undefined : new RecentSessions(relay_url);
   const settings: ViewerSettings | undefined = overlay ? undefined : new ViewerSettings();
-  const viewing: Viewing = new Viewing(relay_url, recent);
+  let renderer: ReturnType<typeof Overlay> | undefined = $state();
+  const viewing: Viewing = new Viewing(relay_url, recent, (message: LiveHighlight) => renderer?.highlight(message));
   let page: ViewerPage = $state('watch');
   let input: string = $state('');
   let configuring: SettingsGroup | undefined = $state();
@@ -97,7 +99,7 @@
 {#if overlay}
   {#if viewing.code}
     {#key viewing.code}
-      <Overlay options={overlay} score={viewing.last?.score} title={viewing.last?.title}
+      <Overlay bind:this={renderer} options={overlay} score={viewing.last?.score} title={viewing.last?.title}
 	       live={viewing.state?.type === 'score'} />
     {/key}
   {/if}

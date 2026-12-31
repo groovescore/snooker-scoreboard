@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
+import type { LiveHighlight } from '../lib/live-protocol.ts';
 import type { LiveScore } from '../lib/live-score.ts';
+import { format_ms } from '../lib/time-util.ts';
 
 const duration: number = 10000;
 const cooldown: number = 30000;
@@ -19,6 +21,35 @@ export class Highlights {
   private last_points: LiveScore | undefined;
   private next: number = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private tick_timer: ReturnType<typeof setTimeout> | undefined;
+
+  private available(score: LiveScore | undefined): boolean {
+    return !!score && !score.respot_black && score.frame_winner === null && score.match_winner === null &&
+      performance.now() >= this.next;
+  }
+
+  from_scoreboard({ text, seconds }: LiveHighlight, fits: (message: string) => boolean): void {
+    if (!this.available(this.previous))
+      return;
+
+    const received: number = performance.now();
+    const render = (elapsed: number): string => seconds === undefined ? text :
+      text.replace('{time}', format_ms(seconds * 1000 + elapsed));
+    // Tabular digits: allow for a wider minute count before going on air.
+    if (!fits(render(duration - 1)))
+      return;
+    this.show(render(0));
+    if (seconds !== undefined) {
+      const tick = (): void => {
+        const elapsed: number = performance.now() - received;
+        if (elapsed >= duration)
+          return;
+        this.message = render(elapsed);
+        this.tick_timer = setTimeout(tick, 1000 - elapsed % 1000);
+      };
+      this.tick_timer = setTimeout(tick, 1000 - (performance.now() - received));
+    }
+  }
 
   update(score: LiveScore | undefined, enabled: boolean = true): void {
     const before: LiveScore | undefined = this.previous;
@@ -36,7 +67,7 @@ export class Highlights {
       return;
     }
     // Joining or reconnecting establishes a baseline, not a scoring event.
-    if (!before || score.frame_winner !== null || score.match_winner !== null || performance.now() < this.next)
+    if (!before || !this.available(score))
       return;
 
     if (enabled && before.active !== null && before.active !== score.active && this.show_points(score))
@@ -77,6 +108,7 @@ export class Highlights {
 
   clear(): void {
     clearTimeout(this.timer);
+    clearTimeout(this.tick_timer);
     this.player_name = '';
     this.message = '';
   }
