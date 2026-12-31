@@ -279,17 +279,14 @@ export class State {
     return this._frame_over;
   }
 
-  get_frame_time(): string {
-    let frame_time: number;
-
+  frame_time_ms(now: number): number {
     if (!this._has_frame_started())
-      frame_time = 0;
-    else if (this._is_frame_over())
-      frame_time = this._end_timestamp - this._start_timestamp;
-    else
-      frame_time = Date.now() - this._start_timestamp;
+      return 0;
+    return (this._is_frame_over() ? this._end_timestamp : now) - this._start_timestamp;
+  }
 
-    return timeutil.format_ms(frame_time);
+  get_frame_time(): string {
+    return timeutil.format_ms(this.frame_time_ms(Date.now()));
   }
 
   private _log_shot(value: number): void {
