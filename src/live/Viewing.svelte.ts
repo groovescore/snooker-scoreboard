@@ -4,7 +4,7 @@
 import type { LiveStatus } from '../lib/LiveConnection.ts';
 import { LiveSubscriber } from '../lib/LiveSubscriber.ts';
 import type { LiveScore } from '../lib/live-score.ts';
-import type { LiveUpdate } from '../lib/live-protocol.ts';
+import type { LiveHighlight, LiveUpdate } from '../lib/live-protocol.ts';
 import type { RecentSessions } from './RecentSessions.svelte.ts';
 
 type SessionInfo = Extract<LiveUpdate, { type: 'session_info' }>;
@@ -21,7 +21,7 @@ export class Viewing {
   // Retain the last displayed board, not the live status, across interruptions.
   last: { score: LiveScore, title: string } | undefined = $state.raw();
 
-  constructor(relay: string, private readonly recent?: RecentSessions) {
+  constructor(relay: string, private readonly recent?: RecentSessions, highlight?: (message: LiveHighlight) => void) {
     this.subscriber = new LiveSubscriber(relay, (update: LiveUpdate) => {
       if (update.type === 'session_info') {
         this.info = update;
@@ -40,7 +40,7 @@ export class Viewing {
         this.state = undefined;
         this.info = undefined;
       }
-    });
+    }, highlight);
   }
 
   get notice(): string {

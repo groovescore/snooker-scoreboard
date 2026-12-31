@@ -8,6 +8,7 @@ import { live_score, type LiveScore } from '../lib/live-score.ts';
 import { State } from '../lib/State.ts';
 import { new_options, setup_storage } from '../lib/test-utils.ts';
 import { break_balls } from './overlay.ts';
+import type { LiveHighlight } from '../lib/live-protocol.ts';
 import { RecentSessions, type RecentSession } from './RecentSessions.svelte.ts';
 import { ViewerSettings } from './ViewerSettings.svelte.ts';
 import { Viewing } from './Viewing.svelte.ts';
@@ -163,6 +164,26 @@ it('reuses the current subscription and keeps session metadata separate from sta
   expect(recent.entries).toHaveLength(1);
   viewing.close();
   expect(viewing.active).toBe(false);
+});
+
+it('delivers transient highlights without changing the subscription or retained board', () => {
+  const sockets: TestSocket[] = mock_sockets();
+  const highlight = vi.fn();
+  const viewing: Viewing = new Viewing(relay, undefined, highlight);
+  const score: LiveScore = live_score(new State(new_options()));
+  const message: LiveHighlight = { type: 'highlight', text: 'Frame time {time}', seconds: 123 };
+  viewing.show('ABC123');
+  sockets[0].open();
+  sockets[0].receive({ type: 'session_info', title: 'Table 3', expires: day });
+  sockets[0].receive({ type: 'score', score });
+  const last: Viewing['last'] = viewing.last;
+  sockets[0].receive(message);
+  expect(highlight).toHaveBeenCalledExactlyOnceWith(message);
+  expect(viewing.last).toBe(last);
+  expect(viewing.info?.title).toBe('Table 3');
+  expect(viewing.state).toEqual({ type: 'score', score });
+  expect(viewing.status.type).toBe('connected');
+  viewing.close();
 });
 
 it('retains the last board through interruptions but never across viewing codes', () => {
