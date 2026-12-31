@@ -4,14 +4,16 @@
   import { onMount } from 'svelte';
   import type { LiveScore } from '../lib/live-score.ts';
   import Overlay from './Overlay.svelte';
-  import type { ViewerSettings } from './ViewerSettings.svelte.ts';
+  import type { SettingsGroup, ViewerSettings } from './ViewerSettings.svelte.ts';
 
   interface Props {
     settings: ViewerSettings;
-    on_back?: () => void;
+    configuring: SettingsGroup | undefined;
+    on_back: () => void;
   }
 
-  let { settings, on_back }: Props = $props();
+  let { settings, configuring, on_back }: Props = $props();
+  let spectator: HTMLElement;
   let overlay: HTMLElement;
   let preview: HTMLDialogElement;
   const sample: LiveScore = {
@@ -21,12 +23,12 @@
   };
 
   onMount(() => {
-    if (on_back)
-      overlay.focus();
+    if (configuring)
+      (configuring === 'spectator' ? spectator : overlay).focus();
   });
 </script>
 
-<section class='viewer-card'>
+<section class='viewer-card' bind:this={spectator} tabindex='-1'>
   <h2>Spectator</h2>
   <label>
     Fullscreen during viewing
@@ -42,6 +44,9 @@
       settings.save();
     }} />
   </label>
+  {#if configuring === 'spectator'}
+    <button class='plain' onclick={on_back}>Back</button>
+  {/if}
 </section>
 <section class='viewer-card' bind:this={overlay} tabindex='-1'>
   <h2>Streaming overlay</h2>
@@ -70,7 +75,7 @@
   <p id='highlights-help'>Occasionally display information about the current frame, such as the points difference and points remaining.</p>
   <div class='actions'>
     <button class='secondary' onclick={() => preview.showModal()}>Preview overlay</button>
-    {#if on_back}
+    {#if configuring === 'overlay'}
       <button class='plain' onclick={on_back}>Back</button>
     {/if}
   </div>
