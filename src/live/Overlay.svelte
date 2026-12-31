@@ -23,7 +23,7 @@
   let interrupted: boolean = $state(false);
   const highlights: Highlights = new Highlights();
 
-  $effect(() => highlights.update(live ? score : undefined));
+  $effect(() => highlights.update(live ? score : undefined, options.highlights));
   onDestroy(() => highlights.clear());
 
   // Time the loss of live scoring, not the age of an unchanged score.
@@ -93,6 +93,8 @@
 	  Live score updates interrupted
 	{:else if score.respot_black}
 	  Respotted black
+	{:else if highlights.player_name}
+	  <span class='highlight'><bdi>{highlights.player_name}</bdi> · {highlights.message}</span>
 	{:else if highlights.message}
 	  {highlights.message}
 	{:else if options.title}
@@ -148,7 +150,7 @@
     background: #102b26;
   }
 
-  .name, .caption {
+  .name, .caption, .highlight bdi {
     line-height: 1.4;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -197,6 +199,7 @@
   }
 
   .caption { grid-column: 2; grid-row: 1; }
+  .highlight { display: flex; justify-content: center; gap: .3em; direction: ltr; }
   .side { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: .55cqw; }
   .side.right { grid-column: 3; justify-content: flex-end; }
   .pots { display: flex; gap: .08cqw; }
