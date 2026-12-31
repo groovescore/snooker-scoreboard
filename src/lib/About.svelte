@@ -3,6 +3,7 @@
 <script lang='ts'>
   import { version } from '../../package.json';
 
+  let { viewer = false }: { viewer?: boolean } = $props();
   const project: string = 'https://github.com/groovescore/snooker-scoreboard';
   const links = [
     { label: 'Documentation', href: 'https://groovescore.app/guide/' },
@@ -14,8 +15,8 @@
 
 <section>
   <div>
-    <h2>Groovescore</h2>
-    <p>Snooker scoreboard · Version {version}</p>
+    <h2>{viewer ? 'Groovescore Live' : 'Groovescore'}</h2>
+    <p>{viewer ? 'Live snooker scores' : 'Snooker scoreboard'} · Version {version}</p>
   </div>
   <div>
     {#each links as link (link.href)}
