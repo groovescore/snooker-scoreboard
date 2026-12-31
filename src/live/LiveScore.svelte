@@ -45,16 +45,17 @@
   </form>
   <div class='viewer-actions'>
     <div>
-      <h2>OBS overlay</h2>
-      <p>Session title {settings.title ? 'visible' : 'hidden'}</p>
+      <h2>Streaming overlay</h2>
+      <p>Session title {settings.title ? 'on' : 'off'}, wordmark {settings.wordmark ? 'on' : 'off'},
+        highlights {settings.highlights ? 'on' : 'off'}.</p>
     </div>
+    <CopyUrl {code} {recent} overlay={settings.overlay} icon />
     <button class='plain' onclick={configure}>
       <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' aria-hidden='true'>
 	<path d='M3 6h3m5 0h10M3 18h10m5 0h3M6 6a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M13 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0' />
       </svg>
       Configure
     </button>
-    <CopyUrl {code} {recent} overlay={settings.overlay} icon />
   </div>
 </section>
 
