@@ -1,0 +1,115 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> */
+
+.viewer-card {
+  box-sizing: border-box;
+  width: var(--content-width);
+  margin: auto;
+  padding: clamp(18px, 3vw, 32px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.viewer-card + .viewer-card {
+  margin-top: 16px;
+}
+
+.viewer-card h2 {
+  margin: 0 0 var(--heading-gap, 0);
+  font-size: 1.15em;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
+
+.viewer-card p {
+  margin: 4px 0 0;
+  color: #516d66;
+}
+
+.viewer-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px 8px;
+}
+
+.viewer-actions p {
+  font-size: .94em;
+  text-wrap: balance;
+}
+
+.viewer-card button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 16px;
+  background: white;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.viewer-card button svg {
+  flex: none;
+  width: 1.3em;
+}
+
+.viewer-card button.secondary {
+  border: 1px solid currentColor;
+}
+
+.viewer-card button.primary {
+  color: white;
+  background: var(--accent);
+}
+
+.viewer-card button:disabled {
+  color: #516d66;
+  border-color: #c3d1cb;
+  background: #edf2ef;
+  cursor: default;
+  opacity: .65;
+}
+
+.viewer-card :focus-visible {
+  outline: 3px solid #347aca;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .viewer-card button:enabled:hover {
+    background: #e4efea;
+  }
+
+  .viewer-card button.primary:enabled:hover {
+    background: var(--ink);
+  }
+}
+
+@media (max-width: 680px) {
+  .viewer-actions {
+    grid-template-columns: auto auto;
+  }
+
+  .viewer-actions > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .viewer-actions button {
+    padding-inline: 10px;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 410px) {
+  .viewer-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
