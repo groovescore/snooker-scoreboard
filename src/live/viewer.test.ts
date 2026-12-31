@@ -7,6 +7,7 @@ import { mock_sockets, type TestSocket } from '../lib/live-test-utils.ts';
 import { live_score, type LiveScore } from '../lib/live-score.ts';
 import { State } from '../lib/State.ts';
 import { new_options, setup_storage } from '../lib/test-utils.ts';
+import { break_balls } from './overlay.ts';
 import { RecentSessions, type RecentSession } from './RecentSessions.svelte.ts';
 import { ViewerSettings } from './ViewerSettings.svelte.ts';
 import { Viewing } from './Viewing.svelte.ts';
@@ -28,6 +29,7 @@ afterEach(() => {
 it('keeps OBS configuration in the URL, independent of later preferences', () => {
   const settings: ViewerSettings = new ViewerSettings();
   settings.title = false;
+  settings.wordmark = false;
   expect(settings.auto_hide).toBe(false);
   settings.auto_hide = true;
   settings.fullscreen = true;
@@ -36,13 +38,28 @@ it('keeps OBS configuration in the URL, independent of later preferences', () =>
   expect(restored.fullscreen).toBe(true);
   expect(restored.auto_hide).toBe(true);
   const url: URL = new URL(viewer_url('ABC123', restored.overlay));
-  expect(url.href).toBe('http://localhost:5173/live/?mode=overlay&title=0#ABC123');
+  expect(url.href).toBe('http://localhost:5173/live/?mode=overlay&title=0&wordmark=0#ABC123');
   restored.title = true;
+  restored.wordmark = true;
   restored.save();
-  expect(overlay_options(url.search)).toEqual({ title: false });
+  expect(overlay_options(url.search)).toEqual({ title: false, wordmark: false });
+  expect(overlay_options('?mode=overlay&title=0')).toEqual({ title: false, wordmark: true });
   expect(viewer_url('ABC123')).toBe('http://localhost:5173/live/#ABC123');
   expect(overlay_options('?title=0')).toBeUndefined();
-  expect(overlay_options('?mode=overlay')).toEqual({ title: true });
+  expect(overlay_options('?mode=overlay')).toEqual({ title: true, wordmark: true });
+});
+
+it('shows overlay balls from 14 points and groups by value only after ten pots', () => {
+  const score: LiveScore = live_score(new State(new_options()));
+  expect(break_balls({ ...score, break: 13, break_pots: [1, 5, 1, 6] })).toEqual([]);
+  expect(break_balls({ ...score, break: 14, break_pots: [1, 7, 1, 5] })).toEqual([
+    { value: 1 }, { value: 7 }, { value: 1 }, { value: 5 },
+  ]);
+  const pots: number[] = [1, 7, 1, 6, 1, 5, 1, 6, 1, 5];
+  expect(break_balls({ ...score, break: 34, break_pots: pots })).toHaveLength(10);
+  expect(break_balls({ ...score, break: 35, break_pots: [...pots, 1] })).toEqual([
+    { value: 1, count: 6 }, { value: 5, count: 2 }, { value: 6, count: 2 }, { value: 7, count: 1 },
+  ]);
 });
 
 it('retains copied codes for one day without manufacturing session metadata', () => {
@@ -76,7 +93,7 @@ it('ignores malformed local history and invalid preferences', () => {
   const settings: ViewerSettings = new ViewerSettings();
   settings.save();
   localStorage.setItem(localStorage.key(0), JSON.stringify({ title: 0, fullscreen: true }));
-  expect(new ViewerSettings().overlay).toEqual({ title: true });
+  expect(new ViewerSettings().overlay).toEqual({ title: true, wordmark: true });
   expect(new ViewerSettings().fullscreen).toBe(true);
   new RecentSessions(relay).remember('ABC123');
   localStorage.setItem(localStorage.key(1), JSON.stringify([

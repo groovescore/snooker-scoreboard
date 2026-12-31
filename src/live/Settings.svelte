@@ -2,6 +2,8 @@
 <!-- SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
   import { onMount } from 'svelte';
+  import type { LiveScore } from '../lib/live-score.ts';
+  import Overlay from './Overlay.svelte';
   import type { ViewerSettings } from './ViewerSettings.svelte.ts';
 
   interface Props {
@@ -11,6 +13,12 @@
 
   let { settings, on_back }: Props = $props();
   let overlay: HTMLElement;
+  let preview: HTMLDialogElement;
+  const sample: LiveScore = {
+    players: [{ name: 'Alex Reed', points: 42, frames: 2 }, { name: 'Sam Lee', points: 18, frames: 1 }],
+    best_of: 7, active: 0, frame_winner: null, match_winner: null,
+    points_remaining: 67, respot_black: false, break: 15, break_pots: [1, 7, 1, 6],
+  };
 
   onMount(() => {
     if (on_back)
@@ -44,16 +52,54 @@
       settings.save();
     }} />
   </label>
+  <label>
+    Show Groovescore Live wordmark
+    <input type='checkbox' checked={settings.wordmark} onchange={(event) => {
+      settings.wordmark = event.currentTarget.checked;
+      settings.save();
+    }} />
+  </label>
   <div class='actions'>
-    <button class='secondary' disabled>Preview overlay</button>
+    <button class='secondary' onclick={() => preview.showModal()}>Preview overlay</button>
     {#if on_back}
       <button class='plain' onclick={on_back}>Back to Live score</button>
     {/if}
   </div>
   <p>To apply changes in OBS, copy a new URL and paste it into your Browser Source.</p>
+  <dialog bind:this={preview} aria-labelledby='preview-title'>
+    <header>
+      <h2 id='preview-title'>Overlay preview</h2>
+      <button class='plain' onclick={() => preview.close()}>Close</button>
+    </header>
+    <div class='canvas'>
+      <Overlay options={settings.overlay} score={sample} title='Helsinki Snooker Club · Table 3' />
+    </div>
+    <p>Sample score · The checkerboard represents transparency.</p>
+  </dialog>
 </section>
 
 <style>
+  dialog {
+    box-sizing: border-box;
+    width: min(96vw, max(320px, (100dvh - 180px) * 16 / 9), 1280px);
+    max-width: none;
+    max-height: 96dvh;
+    padding: clamp(12px, 2vmin, 24px);
+    border: none;
+    border-radius: 20px;
+    color: inherit;
+  }
+
+  dialog::backdrop { background: #0008; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+
+  .canvas {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    margin-block: 12px;
+    background: conic-gradient(#394440 25%, #52605b 0 50%, #394440 0 75%, #52605b 0) 0 0 / 32px 32px;
+  }
+
   label, .actions {
     display: flex;
     align-items: center;
