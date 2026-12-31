@@ -4,7 +4,8 @@
   import { onMount } from 'svelte';
   import { LiveSharing } from './lib/LiveSharing.svelte.ts';
   import { Fullscreen } from './lib/Fullscreen.ts';
-  import AppShell, { type ShellPage } from './lib/AppShell.svelte';
+  import { relay_url } from './lib/live-url.ts';
+  import AppShell, { scoreboard_pages, type ShellPage } from './lib/AppShell.svelte';
   import NewGame from './lib/NewGame.svelte';
   import SavedGames from './lib/SavedGames.svelte';
   import SettingsPage from './lib/Settings.svelte';
@@ -31,8 +32,7 @@
   let recent_game: SaveGameId | undefined = $state.raw(savegame.recent_game(Date.now()));
   const can_resume: boolean = $derived(game.active || recent_game !== undefined);
 
-  const relay: string = import.meta.env.DEV ? 'ws://127.0.0.1:8765' : 'wss://relay.groovescore.app';
-  const sharing: LiveSharing = new LiveSharing(relay, saveprefix);
+  const sharing: LiveSharing = new LiveSharing(relay_url, saveprefix);
   onMount(() => {
     sharing.publisher.set_title(settings.live_title);
     sharing.restore();
@@ -300,7 +300,8 @@
 <svelte:window onkeydown={ui_key_down} />
 
 {#if is_shell_page(ui_page)}
-  <AppShell {sharing} active={game.active} page={ui_page} on_navigate={ui_navigate} on_resume={can_resume ? ui_resume_game : undefined}>
+  <AppShell pages={scoreboard_pages} {sharing} active={game.active} page={ui_page}
+	    on_navigate={ui_navigate} on_resume={can_resume ? ui_resume_game : undefined}>
     {#if ui_page === 'setup'}
       <NewGame {options} can_new_game={options.can_new_game()} on_new_game={ui_new_game} />
     {:else if ui_page === 'saves'}

@@ -36,4 +36,15 @@ function format_ms(ms: number): string {
   return pad(min) + ':' + pad(sec);
 }
 
-export { format_date, format_time, format_ms };
+function duration(ms: number): string {
+  const hours: number = Math.floor(ms / 3600000);
+  const minutes: number = Math.floor(ms / 60000) % 60;
+  const parts: string[] = [];
+  if (hours > 0)
+    parts.push(`${hours} hour${hours === 1 ? '' : 's'}`);
+  if (minutes > 0)
+    parts.push(`${minutes} minute${minutes === 1 ? '' : 's'}`);
+  return parts.join(' ') || 'less than a minute';
+}
+
+export { duration, format_date, format_time, format_ms };
