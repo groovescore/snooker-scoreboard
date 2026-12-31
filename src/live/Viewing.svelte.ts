@@ -13,6 +13,7 @@ type SessionState = Exclude<LiveUpdate, SessionInfo>;
 // Subscription lifetime is independent of navigation within the viewer.
 export class Viewing {
   private readonly subscriber: LiveSubscriber;
+  private add_to_history: boolean = false;
   code: string | undefined = $state();
   status: LiveStatus = $state.raw({ type: 'idle' });
   info: SessionInfo | undefined = $state.raw();
@@ -24,7 +25,10 @@ export class Viewing {
     this.subscriber = new LiveSubscriber(relay, (update: LiveUpdate) => {
       if (update.type === 'session_info') {
         this.info = update;
-        this.recent?.remember(this.code, update);
+        // A title change or reconnect must not restore a removed entry.
+        if (this.add_to_history || this.recent?.has_current(this.code))
+          this.recent?.remember(this.code, update);
+        this.add_to_history = false;
       } else {
         this.state = update;
       }
@@ -63,9 +67,12 @@ export class Viewing {
   }
 
   show(code: string): void {
+    if (this.active && this.code === code && this.info) {
+      this.recent?.remember(code, this.info);
+      return;
+    }
+    this.add_to_history = !this.recent?.has_current(code);
     if (this.active && this.code === code) {
-      if (this.info)
-        this.recent?.remember(code, this.info);
       return;
     }
     if (this.code !== code)
