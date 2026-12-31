@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
+
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { overlay_options, viewer_url } from '../lib/live-url.ts';
+import { mock_sockets, type TestSocket } from '../lib/live-test-utils.ts';
+import { setup_storage } from '../lib/test-utils.ts';
+import { RecentSessions, type RecentSession } from './RecentSessions.svelte.ts';
+import { ViewerSettings } from './ViewerSettings.svelte.ts';
+import { Viewing } from './Viewing.svelte.ts';
+
+const relay: string = 'wss://relay.example.org';
+const day: number = 86400000;
+
+beforeEach(setup_storage);
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(0);
+  vi.stubGlobal('location', { origin: 'http://localhost:5173' });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+it('keeps OBS configuration in the URL, independent of later preferences', () => {
+  const settings: ViewerSettings = new ViewerSettings();
+  settings.title = false;
+  settings.fullscreen = true;
+  settings.save();
+  const restored: ViewerSettings = new ViewerSettings();
+  expect(restored.fullscreen).toBe(true);
+  const url: URL = new URL(viewer_url('ABC123', restored.overlay));
+  expect(url.href).toBe('http://localhost:5173/live/?mode=overlay&title=0#ABC123');
+  restored.title = true;
+  restored.save();
+  expect(overlay_options(url.search)).toEqual({ title: false });
+  expect(viewer_url('ABC123')).toBe('http://localhost:5173/live/#ABC123');
+  expect(overlay_options('?title=0')).toBeUndefined();
+  expect(overlay_options('?mode=overlay')).toEqual({ title: true });
+});
+
+it('retains copied codes for one day without manufacturing session metadata', () => {
+  const recent: RecentSessions = new RecentSessions(relay);
+  recent.remember('ABC123');
+  expect(new RecentSessions('wss://other.example.org').entries).toEqual([]);
+  vi.setSystemTime(day - 1);
+  expect(new RecentSessions(relay).entries).toEqual([{ code: 'ABC123', viewed: 0 }]);
+  vi.setSystemTime(day);
+  expect(new RecentSessions(relay).entries).toEqual([]);
+});
+
+it('replaces unverified history with metadata and keeps expired sessions for another day', () => {
+  const recent: RecentSessions = new RecentSessions(relay);
+  recent.remember('ABC123');
+  recent.remember('ABC123', { title: 'Club', expires: day });
+  recent.remember('XYZ789');
+  vi.setSystemTime(123);
+  recent.remember('ABC123');
+  expect(recent.entries).toEqual([
+    { code: 'ABC123', title: 'Club', expires: day, viewed: 123 }, { code: 'XYZ789', viewed: 0 },
+  ]);
+  vi.setSystemTime(day);
+  recent.remember('ABC123', { title: 'Another table', expires: 2 * day });
+  expect(recent.entries.map((item: RecentSession) => item.title)).toEqual(['Another table', 'Club']);
+  vi.setSystemTime(2 * day);
+  expect(new RecentSessions(relay).entries.map((item: RecentSession) => item.title)).toEqual(['Another table']);
+});
+
+it('ignores malformed local history and invalid preferences', () => {
+  const settings: ViewerSettings = new ViewerSettings();
+  settings.save();
+  localStorage.setItem(localStorage.key(0), JSON.stringify({ title: 0, fullscreen: true }));
+  expect(new ViewerSettings().overlay).toEqual({ title: true });
+  expect(new ViewerSettings().fullscreen).toBe(true);
+  new RecentSessions(relay).remember('ABC123');
+  localStorage.setItem(localStorage.key(1), JSON.stringify([
+    null, { code: 'abc123', viewed: 0 }, { code: 'ABC123', expires: 1, title: 2, viewed: 0 },
+    { code: 'ABC123', viewed: 0 },
+  ]));
+  expect(new RecentSessions(relay).entries).toEqual([{ code: 'ABC123', viewed: 0 }]);
+});
+
+it('reuses the current subscription and keeps session metadata separate from state', () => {
+  const sockets: TestSocket[] = mock_sockets();
+  const recent: RecentSessions = new RecentSessions(relay);
+  const viewing: Viewing = new Viewing(relay, recent);
+  recent.remember('ABC123');
+  expect(sockets).toHaveLength(0);
+  viewing.show('ABC123');
+  sockets[0].open();
+  sockets[0].receive({ type: 'waiting' });
+  expect(recent.entries[0].expires).toBeUndefined();
+  sockets[0].receive({ type: 'session_info', title: 'Club', expires: day });
+  sockets[0].receive({ type: 'ready' });
+  sockets[0].receive({ type: 'session_info', title: 'Table 3', expires: day });
+  expect(viewing.state).toEqual({ type: 'ready' });
+  expect(recent.entries).toEqual([{ code: 'ABC123', title: 'Table 3', expires: day, viewed: 0 }]);
+  viewing.show('ABC123');
+  expect(sockets).toHaveLength(1);
+  viewing.show('XYZ789');
+  expect(sockets[0].readyState).toBe(3);
+  expect(viewing.info).toBeUndefined();
+  expect(viewing.state).toBeUndefined();
+  sockets[1].open();
+  sockets[1].receive({ type: 'waiting' });
+  expect(recent.entries).toHaveLength(1);
+  viewing.close();
+  expect(viewing.active).toBe(false);
+});
+
+it('receives metadata without writing browser history in overlay mode', () => {
+  const sockets: TestSocket[] = mock_sockets();
+  const viewing: Viewing = new Viewing(relay);
+  viewing.show('ABC123');
+  sockets[0].open();
+  sockets[0].receive({ type: 'session_info', title: 'Club', expires: day });
+  expect(viewing.info?.title).toBe('Club');
+  expect(localStorage.length).toBe(0);
+  viewing.close();
+});
+
+it('works when browser storage is unavailable', () => {
+  vi.stubGlobal('localStorage', undefined);
+  const settings: ViewerSettings = new ViewerSettings();
+  settings.title = false;
+  settings.save();
+  expect(settings.overlay.title).toBe(false);
+  const recent: RecentSessions = new RecentSessions(relay);
+  recent.remember('ABC123');
+  expect(recent.entries).toHaveLength(1);
+});
