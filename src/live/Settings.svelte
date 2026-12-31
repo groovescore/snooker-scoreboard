@@ -47,11 +47,12 @@
   <h2>OBS overlay</h2>
   <label>
     Show session title
-    <input type='checkbox' checked={settings.title} onchange={(event) => {
+    <input type='checkbox' aria-describedby='title-help' checked={settings.title} onchange={(event) => {
       settings.title = event.currentTarget.checked;
       settings.save();
     }} />
   </label>
+  <p id='title-help'>Display the title set by the scorekeeper, such as the venue, table or event.</p>
   <label>
     Show Groovescore Live wordmark
     <input type='checkbox' checked={settings.wordmark} onchange={(event) => {
