@@ -15,7 +15,7 @@
   let overlay: HTMLElement;
   let preview: HTMLDialogElement;
   const sample: LiveScore = {
-    players: [{ name: 'Alex Reed', points: 42, frames: 2 }, { name: 'Sam Lee', points: 18, frames: 1 }],
+    players: [{ name: 'Angry Farmer', points: 42, frames: 2 }, { name: 'Ball Run', points: 18, frames: 1 }],
     best_of: 7, active: 0, frame_winner: null, match_winner: null,
     points_remaining: 67, respot_black: false, break: 15, break_pots: [1, 7, 1, 6],
   };
