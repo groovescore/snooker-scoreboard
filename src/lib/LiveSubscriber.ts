@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
 import { LiveConnection, type LiveStatus } from './LiveConnection.ts';
-import { normalize_code, type LiveMessage, type LiveSetup, type LiveUpdate } from './live-protocol.ts';
+import { normalize_code, type LiveHighlight, type LiveMessage, type LiveSetup, type LiveUpdate } from './live-protocol.ts';
 
 export class LiveSubscriber extends LiveConnection {
   private code: string;
 
   constructor(url: string, private readonly update: (message: LiveUpdate) => void,
-              changed: (status: LiveStatus) => void) {
+              changed: (status: LiveStatus) => void, private readonly highlight?: (message: LiveHighlight) => void) {
     super(url, changed);
   }
 
@@ -28,6 +28,10 @@ export class LiveSubscriber extends LiveConnection {
 
   protected receive(message: LiveMessage): void {
     switch (message.type) {
+      case 'highlight':
+        if (this.status.type === 'connected')
+          this.highlight?.(message);
+        break;
       case 'session_info':
       case 'waiting':
       case 'ready':
