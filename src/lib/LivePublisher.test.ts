@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Game } from './Game.svelte.ts';
+import type { Player } from './Player.ts';
 import { LivePublisher } from './LivePublisher.ts';
 import { live_score } from './live-score.ts';
 import { mock_sockets, type TestSocket } from './live-test-utils.ts';
@@ -58,6 +60,88 @@ it('waits for authentication, then sends only changes or explicit refreshes', ()
   state.pot_ball(7);
   publisher.update(state);
   expect(messages(socket)[4]).toEqual({ type: 'score', score: live_score(state) });
+});
+
+function start_sharing(): TestSocket {
+  publisher.enable();
+  const socket: TestSocket = sockets[0];
+  socket.open();
+  socket.receive(created);
+  return socket;
+}
+
+it('publishes frame and match milestones without requiring a score change', () => {
+  const minute: number = 60000;
+  const game: Game = new Game();
+  game.new_game(new_options(), 10);
+  vi.setSystemTime(minute);
+  game.end_turn();
+  publisher.update(game.state);
+  const socket: TestSocket = start_sharing();
+  for (let minutes: number = 1; minutes <= 120; minutes++) {
+    vi.setSystemTime(minutes * minute + 500);
+    publisher.tick(game);
+    publisher.tick(game);
+  }
+  expect(messages(socket).slice(3)).toEqual([
+    ...[20, 30, 40, 50].map((n: number) => ({ type: 'highlight', text: 'Frame time {time}', seconds: n * 60 })),
+    { type: 'highlight', text: 'Match time {time}', seconds: 3600 },
+    ...[60, 70, 80, 90, 100, 110].map((n: number) => ({ type: 'highlight', text: 'Frame time {time}', seconds: n * 60 })),
+    { type: 'highlight', text: 'Match time {time}', seconds: 7200 },
+  ]);
+});
+
+it('times each player from their last pot across frames and skips completed frames', () => {
+  const minute: number = 60000;
+  const game: Game = new Game();
+  game.new_game(new_options(), 10);
+  vi.setSystemTime(minute);
+  game.pot_ball(1);
+  game.end_turn();
+  vi.setSystemTime(2 * minute);
+  game.pot_ball(1);
+  game.pot_ball(7);
+  game.end_frame();
+  publisher.update(game.state);
+  const socket: TestSocket = start_sharing();
+  vi.setSystemTime(11 * minute);
+  publisher.tick(game);
+  expect(socket.sent).toHaveLength(3);
+  game.new_frame();
+  publisher.update(game.state);
+  vi.setSystemTime(12 * minute);
+  publisher.tick(game);
+  vi.setSystemTime(16 * minute);
+  publisher.tick(game);
+  expect(messages(socket).slice(4)).toEqual([
+    { type: 'highlight', player: 1, text: '{time} since last pot', seconds: 600 },
+    { type: 'highlight', player: 0, text: '{time} since last pot', seconds: 900 },
+  ]);
+});
+
+it('only reports new shot and ball milestones, not refreshes or reconnects', () => {
+  const player: Player = state.get_players()[1];
+  for (let i: number = 0; i < 29; i++)
+    player.log_shot(18000, 0);
+  player.game_balls = 49;
+  publisher.update(state);
+  const socket: TestSocket = start_sharing();
+  player.log_shot(18000, 0);
+  publisher.update(state);
+  publisher.update(state);
+  player.game_balls++;
+  publisher.update(state);
+  publisher.update(state, true);
+  expect(messages(socket).slice(3)).toEqual([
+    { type: 'highlight', player: 1, text: 'Frame shot time 0:18' },
+    { type: 'highlight', player: 1, text: '50 match balls potted' },
+    { type: 'score', score: live_score(state) },
+  ]);
+  socket.close();
+  vi.advanceTimersByTime(1200);
+  sockets[1].open();
+  sockets[1].receive(resumed);
+  expect(messages(sockets[1])).toEqual([resume, info, { type: 'score', score: live_score(state) }]);
 });
 
 it('sends the latest title after setup and title changes without repeating the score', () => {

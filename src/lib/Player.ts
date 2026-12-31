@@ -126,6 +126,10 @@ export class Player {
     this._cur_break = [];
   }
 
+  get frame_shots(): number {
+    return this._frame_shots;
+  }
+
   get frame_shot_time(): string {
     if (this._frame_shots == 0)
       return '';
@@ -133,11 +137,13 @@ export class Player {
     return timeutil.format_ms(this._frame_time / this._frame_shots);
   }
 
-  get time_since_last_pot(): string {
-    if (this._game_pot_timestamp == 0)
-      return '';
+  time_since_last_pot_ms(now: number): number | undefined {
+    return this._game_pot_timestamp === 0 ? undefined : now - this._game_pot_timestamp;
+  }
 
-    return timeutil.format_ms(Date.now() - this._game_pot_timestamp);
+  get time_since_last_pot(): string {
+    const elapsed: number | undefined = this.time_since_last_pot_ms(Date.now());
+    return elapsed === undefined ? '' : timeutil.format_ms(elapsed);
   }
 
   log_shot(duration: number, _value: number): void {

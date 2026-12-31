@@ -2,7 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
 import { LiveConnection, type LiveStatus } from './LiveConnection.ts';
-import { is_live_session, valid_title, type LiveMessage, type LiveSession, type LiveSetup } from './live-protocol.ts';
+import type { Game } from './Game.svelte.ts';
+import type { Player } from './Player.ts';
+import { shot_highlight, time_highlight, type Counts } from './live-highlights.ts';
+import { is_live_session, valid_message, valid_title, type LiveHighlight, type LiveMessage,
+         type LiveSession, type LiveSetup } from './live-protocol.ts';
 import { live_score } from './live-score.ts';
 import type { State } from './State.ts';
 
@@ -12,6 +16,8 @@ export class LivePublisher extends LiveConnection {
   private expiry_timer: ReturnType<typeof setTimeout> | undefined;
   private latest: string | undefined;
   private title: string = '';
+  private counts: Counts[] | undefined;
+  private last_tick: number = 0;
 
   constructor(url: string, saveprefix: string, changed: (status: LiveStatus) => void) {
     super(url, changed);
@@ -145,6 +151,7 @@ export class LivePublisher extends LiveConnection {
     this.send_info();
     if (this.latest)
       this.send(this.latest);
+    this.last_tick = Date.now();
     this.connected();
   }
 
@@ -163,6 +170,20 @@ export class LivePublisher extends LiveConnection {
     return true;
   }
 
+  // Unlike scores, highlights are never saved for a reconnect.
+  private highlight(message: LiveHighlight | undefined): void {
+    if (message && valid_message(message))
+      this.send(JSON.stringify(message));
+  }
+
+  tick(game: Game): void {
+    if (this.status.type !== 'connected')
+      return;
+    const now: number = Date.now();
+    this.highlight(time_highlight(game, this.last_tick, now));
+    this.last_tick = now;
+  }
+
   // Force a snapshot on start, load or resume even if the score is unchanged.
   update(state: State, force: boolean = false): void {
     const message: string = JSON.stringify({ type: 'score', score: live_score(state) });
@@ -171,5 +192,12 @@ export class LivePublisher extends LiveConnection {
       if (this.status.type === 'connected')
         this.send(message);
     }
+
+    const players: Player[] = state.get_players();
+    if (force || !this.counts)
+      this.last_tick = Date.now();
+    else if (this.status.type === 'connected' && state.can_end_turn() && !state.respot_black)
+      this.highlight(shot_highlight(players, this.counts));
+    this.counts = players.map((player: Player) => ({ balls: player.game_balls, shots: player.frame_shots }));
   }
 }

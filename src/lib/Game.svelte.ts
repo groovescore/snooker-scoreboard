@@ -54,6 +54,10 @@ export class Game {
     return this.undo_stack[this.undo_index];
   }
 
+  match_time_ms(now: number): number {
+    return now - this.created_at;
+  }
+
   get can_undo(): boolean {
     return this.undo_index > 0;
   }
