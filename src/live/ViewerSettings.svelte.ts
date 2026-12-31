@@ -10,6 +10,7 @@ export class ViewerSettings {
   auto_hide: boolean = $state(false);
   title: boolean = $state(true);
   wordmark: boolean = $state(true);
+  highlights: boolean = $state(true);
 
   constructor() {
     try {
@@ -24,13 +25,15 @@ export class ViewerSettings {
         this.title = stored.title;
       if ('wordmark' in stored && typeof stored.wordmark === 'boolean')
         this.wordmark = stored.wordmark;
+      if ('highlights' in stored && typeof stored.highlights === 'boolean')
+        this.highlights = stored.highlights;
     } catch {
       // The viewer also works without storage.
     }
   }
 
   get overlay(): OverlayOptions {
-    return { title: this.title, wordmark: this.wordmark };
+    return { title: this.title, wordmark: this.wordmark, highlights: this.highlights };
   }
 
   save(): void {
