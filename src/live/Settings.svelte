@@ -72,7 +72,7 @@
       <button class='plain' onclick={() => preview.close()}>Close</button>
     </header>
     <div class='canvas'>
-      <Overlay options={settings.overlay} score={sample} title='Helsinki Snooker Club · Table 3' />
+      <Overlay options={settings.overlay} score={sample} title='The Double Kiss - Table 3' />
     </div>
     <p>Sample score · The checkerboard represents transparency.</p>
   </dialog>
