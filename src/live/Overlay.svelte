@@ -29,8 +29,10 @@
   export function highlight(message: LiveHighlight): void {
     if (!live || !options.highlights || !options.scoreboard_highlights)
       return;
-    highlights.from_scoreboard(message, (text: string): boolean => {
-      measure.textContent = text;
+    highlights.from_scoreboard(message, (text: string, named: boolean): boolean => {
+      // Reserve the separator and at least an ellipsis for a truncated name.
+      measure.classList.toggle('named', named);
+      measure.textContent = named ? `· ${text}` : text;
       const fits: boolean = measure.getBoundingClientRect().width <= caption.getBoundingClientRect().width;
       measure.textContent = '';
       return fits;
@@ -100,7 +102,7 @@
 	  </span>
 	{/if}
       </span>
-      <bdi class='measure' aria-hidden='true' bind:this={measure}></bdi>
+      <span class='measure highlight' aria-hidden='true' bind:this={measure}></span>
       <bdi class='caption' bind:this={caption}>
 	{#if !score}
 	  Waiting for live score
@@ -214,6 +216,7 @@
   }
 
   .measure { position: absolute; visibility: hidden; width: max-content; }
+  .measure:global(.named)::before { content: '…'; }
   .caption { grid-column: 2; grid-row: 1; }
   .highlight { display: flex; justify-content: center; gap: .3em; direction: ltr; }
   .side { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: .55cqw; }

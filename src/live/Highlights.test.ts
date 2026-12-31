@@ -45,6 +45,24 @@ it('ticks from receipt and shares the cooldown with local highlights', () => {
   expect(vi.getTimerCount()).toBe(0);
 });
 
+it('looks up each player in the current score and keeps their name separate from the caption', () => {
+  const highlights: Highlights = new Highlights();
+  const fits = vi.fn(() => true);
+  highlights.update(score(0, 0));
+  highlights.from_scoreboard({ type: 'highlight', player: 1, text: 'High break 75' }, fits);
+  expect(highlights.player_name).toBe('B');
+  vi.advanceTimersByTime(40000);
+  const current: LiveScore = score(0, 0);
+  current.players[0].name = 'Juuso Ruotoistenmäki';
+  highlights.update(current);
+  highlights.from_scoreboard({ type: 'highlight', player: 0, text: '{time} since last pot', seconds: 600 }, fits);
+  expect(fits).toHaveBeenLastCalledWith('10:09 since last pot', true);
+  vi.advanceTimersByTime(1000);
+  expect(highlights.player_name).toBe('Juuso Ruotoistenmäki');
+  expect(highlights.message).toBe('10:01 since last pot');
+  highlights.clear();
+});
+
 it('skips unavailable and oversized highlights without starting the cooldown', () => {
   const highlights: Highlights = new Highlights();
   const plain: LiveHighlight = { type: 'highlight', text: 'Frame high break 62' };

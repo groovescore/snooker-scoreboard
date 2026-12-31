@@ -23,12 +23,12 @@ export class Highlights {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private tick_timer: ReturnType<typeof setTimeout> | undefined;
 
-  private available(score: LiveScore | undefined): boolean {
+  private available(score: LiveScore | undefined): score is LiveScore {
     return !!score && !score.respot_black && score.frame_winner === null && score.match_winner === null &&
       performance.now() >= this.next;
   }
 
-  from_scoreboard({ text, seconds }: LiveHighlight, fits: (message: string) => boolean): void {
+  from_scoreboard({ text, seconds, player }: LiveHighlight, fits: (message: string, named: boolean) => boolean): void {
     if (!this.available(this.previous))
       return;
 
@@ -36,9 +36,10 @@ export class Highlights {
     const render = (elapsed: number): string => seconds === undefined ? text :
       text.replace('{time}', format_ms(seconds * 1000 + elapsed));
     // Tabular digits: allow for a wider minute count before going on air.
-    if (!fits(render(duration - 1)))
+    const name: string = player === undefined ? '' : this.previous.players[player].name;
+    if (!fits(render(duration - 1), name !== ''))
       return;
-    this.show(render(0));
+    this.show(render(0), name);
     if (seconds !== undefined) {
       const tick = (): void => {
         const elapsed: number = performance.now() - received;
