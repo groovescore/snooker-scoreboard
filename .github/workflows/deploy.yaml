@@ -74,6 +74,16 @@ jobs:
       - uses: actions/download-artifact@v8
       - run: find
       - run: mv docs-artifact/* .
+      - name: Publish the latest released viewer at /live/
+        # With no tags, --latest falls back to main for the docs redirect.
+        if: needs.configure.outputs.latest != 'main'
+        env:
+          LATEST: ${{ needs.configure.outputs.latest }}
+        run: |
+          # Older releases have no viewer. Keep ../assets/ beside live/.
+          if [ -f "$LATEST/live/index.html" ]; then
+            cp -R -- "$LATEST/live" "$LATEST/assets" .
+          fi
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
