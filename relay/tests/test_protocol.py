@@ -84,12 +84,13 @@ class UpdateTest(unittest.TestCase):
     def test_highlight(self):
         plain = {"type": "highlight", "text": "🎱" * 64}
         timed = {"type": "highlight", "text": "{time} since last pot", "seconds": 0}
-        for valid in (plain, timed, {**timed, "seconds": 999999}):
+        for valid in (plain, timed, {**timed, "seconds": 999999}, {**plain, "player": 0}, {**timed, "player": 1}):
             self.assertEqual(parse_update(json.dumps(valid)), valid)
         for invalid in (
             {"type": "highlight"}, {**plain, "text": " "}, {**plain, "text": 1},
             {**plain, "text": "🎱" * 65}, {**plain, "text": "{time}"}, {**plain, "seconds": 1},
             {**timed, "text": "{time}{time}"}, {**timed, "extra": 1},
+            *({**plain, "player": value} for value in (None, False, True, -1, 0.5, "1", 2)),
             *({**timed, "seconds": value} for value in (None, True, -1, 0.5, "1", 1000000)),
         ):
             with self.subTest(invalid=invalid), self.assertRaises(InvalidMessage):
