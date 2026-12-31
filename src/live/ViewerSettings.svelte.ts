@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
+
+import type { OverlayOptions } from '../lib/live-url.ts';
+
+const key: string = 'groovescore-viewer-settings-v1';
+
+export class ViewerSettings {
+  fullscreen: boolean = $state(false);
+  title: boolean = $state(true);
+
+  constructor() {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+      if (typeof stored !== 'object' || stored === null)
+        return;
+      if ('fullscreen' in stored && typeof stored.fullscreen === 'boolean')
+        this.fullscreen = stored.fullscreen;
+      if ('title' in stored && typeof stored.title === 'boolean')
+        this.title = stored.title;
+    } catch {
+      // The viewer also works without storage.
+    }
+  }
+
+  get overlay(): OverlayOptions {
+    return { title: this.title };
+  }
+
+  save(): void {
+    try {
+      localStorage.setItem(key, JSON.stringify({ fullscreen: this.fullscreen, ...this.overlay }));
+    } catch {
+      // Use the preferences in memory for this visit.
+    }
+  }
+}
