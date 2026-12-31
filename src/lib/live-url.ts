@@ -6,8 +6,7 @@ export const relay_url: string = import.meta.env.DEV ? 'ws://127.0.0.1:8765' : '
 export type OverlayOptions = { title: boolean, wordmark: boolean, highlights: boolean, scoreboard_highlights: boolean };
 
 export function viewer_url(code: string, overlay?: OverlayOptions): string {
-  const origin: string = import.meta.env.DEV ? location.origin : 'https://groovescore.app';
-  const url: URL = new URL('/live/', origin);
+  const url: URL = new URL('../live/', location.href);
   if (overlay) {
     url.searchParams.set('mode', 'overlay');
     url.searchParams.set('title', overlay.title ? '1' : '0');

@@ -20,11 +20,22 @@ beforeEach(setup_storage);
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(0);
-  vi.stubGlobal('location', { origin: 'http://localhost:5173' });
+  vi.stubGlobal('location', new URL('http://localhost:5173/'));
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+it.each(['/', '/main/', '/experimental/test%231/'])('links to the viewer under %s', prefix => {
+  const base: string = `https://groovescore.app${prefix}`;
+  vi.stubGlobal('location', new URL('scoreboard/', base));
+  expect(viewer_url('ABC123')).toBe(`${base}live/#ABC123`);
+
+  vi.stubGlobal('location', new URL('live/?mode=overlay#OLD123', base));
+  const overlay: URL = new URL(viewer_url('ABC123', new ViewerSettings().overlay));
+  expect(overlay.pathname).toBe(`${prefix}live/`);
+  expect(viewer_url('ABC123')).toBe(`${base}live/#ABC123`);
 });
 
 it('keeps OBS configuration in the URL, independent of later preferences', () => {
