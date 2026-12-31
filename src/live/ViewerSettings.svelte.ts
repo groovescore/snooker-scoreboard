@@ -5,6 +5,8 @@ import type { OverlayOptions } from '../lib/live-url.ts';
 
 const key: string = 'groovescore-viewer-settings-v1';
 
+export type SettingsGroup = 'spectator' | 'overlay';
+
 export class ViewerSettings {
   fullscreen: boolean = $state(false);
   auto_hide: boolean = $state(false);

@@ -51,6 +51,7 @@
   .result {
     order: 1;
     grid-column: 1 / -1;
+    contain: inline-size;
     padding: 14px;
     border-radius: 10px;
     background: #eef7f3;

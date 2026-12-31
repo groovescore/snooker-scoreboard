@@ -12,7 +12,7 @@
   import Settings from './Settings.svelte';
   import Spectator from './Spectator.svelte';
   import { RecentSessions } from './RecentSessions.svelte.ts';
-  import { ViewerSettings } from './ViewerSettings.svelte.ts';
+  import { type SettingsGroup, ViewerSettings } from './ViewerSettings.svelte.ts';
   import { Viewing } from './Viewing.svelte.ts';
   import './viewer.css';
 
@@ -23,7 +23,7 @@
   const viewing: Viewing = new Viewing(relay_url, recent);
   let page: ViewerPage = $state('watch');
   let input: string = $state('');
-  let configuring: boolean = $state(false);
+  let configuring: SettingsGroup | undefined = $state();
   let watching: boolean = $state(false);
 
   async function fullscreen(enable: boolean): Promise<void> {
@@ -51,13 +51,13 @@
 
   function navigate(next: ViewerPage): void {
     page = next;
-    configuring = false;
+    configuring = undefined;
     window.scrollTo(0, 0);
   }
 
-  function configure(): void {
+  function configure(group: SettingsGroup): void {
     navigate('settings');
-    configuring = true;
+    configuring = group;
   }
 
   function show(code: string): void {
@@ -111,7 +111,7 @@
     {:else if page === 'recent'}
       <Recent {settings} {recent} {show} />
     {:else if page === 'settings'}
-      <Settings {settings} on_back={configuring ? () => navigate('watch') : undefined} />
+      <Settings {settings} {configuring} on_back={() => navigate('watch')} />
     {:else}
       <About viewer />
     {/if}
