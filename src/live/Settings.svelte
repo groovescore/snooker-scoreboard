@@ -60,6 +60,14 @@
       settings.save();
     }} />
   </label>
+  <label>
+    Show highlights
+    <input type='checkbox' aria-describedby='highlights-help' checked={settings.highlights} onchange={(event) => {
+      settings.highlights = event.currentTarget.checked;
+      settings.save();
+    }} />
+  </label>
+  <p id='highlights-help'>Occasionally display information about the current frame, such as the points difference and points remaining.</p>
   <div class='actions'>
     <button class='secondary' onclick={() => preview.showModal()}>Preview overlay</button>
     {#if on_back}

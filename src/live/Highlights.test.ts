@@ -22,6 +22,71 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('reports the incoming player’s position only on tight, non-level turn changes', () => {
+  const highlights: Highlights = new Highlights();
+  const tight: LiveScore = { ...score(62, 30), points_remaining: 27 };
+  highlights.update(tight);
+  highlights.update({ ...tight, points_remaining: 26 });
+  expect(highlights.message).toBe('');
+  highlights.update({ ...tight, active: 1 });
+  expect(highlights.player_name).toBe('B');
+  expect(highlights.message).toBe('32 behind, 27 available');
+  highlights.update({ ...tight, active: 1, points_remaining: 22 });
+  vi.advanceTimersByTime(9999);
+  expect(highlights.message).toBe('32 behind, 27 available');
+  vi.advanceTimersByTime(1);
+  expect(highlights.message).toBe('');
+  highlights.update({ ...tight, points_remaining: 22 });
+  expect(highlights.message).toBe('');
+  vi.advanceTimersByTime(30000);
+  highlights.update({ ...tight, active: 1, points_remaining: 48 });
+  highlights.update({ ...tight, points_remaining: 16 });
+  highlights.update({ ...score(62, 62), active: 1, points_remaining: 13 });
+  expect(highlights.message).toBe('');
+  highlights.update({ ...tight, points_remaining: 17 });
+  expect(highlights.player_name).toBe('A');
+  expect(highlights.message).toBe('32 ahead, 17 available');
+});
+
+it('deduplicates safety exchanges but not changed positions or a new frame', () => {
+  const highlights: Highlights = new Highlights();
+  const tight: LiveScore = { ...score(54, 30), points_remaining: 27 };
+  highlights.update(tight);
+  highlights.update({ ...tight, active: 1 });
+  expect(highlights.message).toBe('24 behind, 27 available');
+  vi.advanceTimersByTime(40000);
+  highlights.update(tight);
+  expect(highlights.message).toBe('');
+  highlights.update({ ...tight, active: 1, points_remaining: 25 });
+  expect(highlights.message).toBe('24 behind, 25 available');
+  vi.advanceTimersByTime(40000);
+  const changed: LiveScore = { ...score(55, 31), points_remaining: 25 };
+  highlights.update(changed);
+  expect(highlights.message).toBe('24 ahead, 25 available');
+  vi.advanceTimersByTime(40000);
+  highlights.update(score(0, 0));
+  highlights.update(changed);
+  vi.advanceTimersByTime(40000);
+  highlights.update({ ...changed, active: 1 });
+  expect(highlights.message).toBe('24 behind, 25 available');
+});
+
+it('prioritizes scoring over promotion, without turning off promotions', () => {
+  const before: LiveScore = score(28, 5);
+  const after: LiveScore = { ...score(32, 5), active: 1, points_remaining: 27 };
+  const highlights: Highlights = new Highlights();
+  highlights.update(before);
+  highlights.update(after);
+  expect(highlights.message).toBe('27 behind, 27 available');
+  const disabled: Highlights = new Highlights();
+  disabled.update(before, false);
+  disabled.update(after, false);
+  expect(disabled.message).toContain('groovescore.app');
+  vi.advanceTimersByTime(40000);
+  disabled.update({ ...after, active: 0 }, false);
+  expect(disabled.message).toBe('');
+});
+
 it('picks a promotion when the leading score crosses 30 and leaves a 30-second gap', () => {
   const highlights: Highlights = new Highlights();
   vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0.99);
