@@ -3,6 +3,7 @@
 <script lang='ts'>
   import { onDestroy } from 'svelte';
   import { value_to_csscolor } from '../lib/ball-colors.ts';
+  import type { LiveHighlight } from '../lib/live-protocol.ts';
   import type { LiveScore } from '../lib/live-score.ts';
   import type { OverlayOptions } from '../lib/live-url.ts';
   import { Highlights } from './Highlights.svelte.ts';
@@ -22,6 +23,19 @@
   const trophy: string = 'M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v1a6 6 0 0 0 5 6M18 5h4v1a6 6 0 0 1-5 6M12 15v6M7 21h10';
   let interrupted: boolean = $state(false);
   const highlights: Highlights = new Highlights();
+  let caption: HTMLElement;
+  let measure: HTMLElement;
+
+  export function highlight(message: LiveHighlight): void {
+    if (!live || !options.highlights || !options.scoreboard_highlights)
+      return;
+    highlights.from_scoreboard(message, (text: string): boolean => {
+      measure.textContent = text;
+      const fits: boolean = measure.getBoundingClientRect().width <= caption.getBoundingClientRect().width;
+      measure.textContent = '';
+      return fits;
+    });
+  }
 
   $effect(() => highlights.update(live ? score : undefined, options.highlights));
   onDestroy(() => highlights.clear());
@@ -86,7 +100,8 @@
 	  </span>
 	{/if}
       </span>
-      <bdi class='caption'>
+      <bdi class='measure' aria-hidden='true' bind:this={measure}></bdi>
+      <bdi class='caption' bind:this={caption}>
 	{#if !score}
 	  Waiting for live score
 	{:else if interrupted}
@@ -198,6 +213,7 @@
     padding-inline: 2.8cqw;
   }
 
+  .measure { position: absolute; visibility: hidden; width: max-content; }
   .caption { grid-column: 2; grid-row: 1; }
   .highlight { display: flex; justify-content: center; gap: .3em; direction: ltr; }
   .side { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: .55cqw; }

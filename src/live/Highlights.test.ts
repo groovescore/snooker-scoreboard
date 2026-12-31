@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { LiveHighlight } from '../lib/live-protocol.ts';
 import type { LiveScore } from '../lib/live-score.ts';
 import { Highlights } from './Highlights.svelte.ts';
 
@@ -20,6 +21,45 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+it('ticks from receipt and shares the cooldown with local highlights', () => {
+  const highlights: Highlights = new Highlights();
+  const timed: LiveHighlight = { type: 'highlight', text: '{time} since last pot', seconds: 59 };
+  highlights.update(score(0, 0));
+  highlights.from_scoreboard(timed, () => true);
+  expect(highlights.message).toBe('00:59 since last pot');
+  vi.advanceTimersByTime(1000);
+  highlights.update(score(30, 0));
+  expect(highlights.message).toBe('01:00 since last pot');
+  vi.advanceTimersByTime(8999);
+  expect(highlights.message).toBe('01:08 since last pot');
+  vi.advanceTimersByTime(1);
+  highlights.from_scoreboard(timed, () => true);
+  expect(highlights.message).toBe('');
+  vi.advanceTimersByTime(30000);
+  highlights.from_scoreboard(timed, () => true);
+  highlights.update({ ...score(30, 30), respot_black: true });
+  vi.advanceTimersByTime(1000);
+  expect(highlights.message).toBe('');
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('skips unavailable and oversized highlights without starting the cooldown', () => {
+  const highlights: Highlights = new Highlights();
+  const plain: LiveHighlight = { type: 'highlight', text: 'Frame high break 62' };
+  for (const state of [undefined, { ...score(0, 0), respot_black: true }, { ...score(62, 0), frame_winner: 0 }] as const) {
+    highlights.update(state);
+    highlights.from_scoreboard(plain, () => true);
+    expect(highlights.message).toBe('');
+  }
+  highlights.update(score(0, 0));
+  highlights.from_scoreboard({ type: 'highlight', text: '{time}', seconds: 5999 },
+    (text: string) => text.length <= 5);
+  expect(highlights.message).toBe('');
+  highlights.from_scoreboard(plain, () => true);
+  expect(highlights.message).toBe(plain.text);
+  highlights.clear();
 });
 
 it('reports the incoming player’s position only on tight, non-level turn changes', () => {
