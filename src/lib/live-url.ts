@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
+
+export const relay_url: string = import.meta.env.DEV ? 'ws://127.0.0.1:8765' : 'wss://relay.groovescore.app';
+
+export type OverlayOptions = { title: boolean };
+
+export function viewer_url(code: string, overlay?: OverlayOptions): string {
+  const origin: string = import.meta.env.DEV ? location.origin : 'https://groovescore.app';
+  const url: URL = new URL('/live/', origin);
+  if (overlay) {
+    url.searchParams.set('mode', 'overlay');
+    url.searchParams.set('title', overlay.title ? '1' : '0');
+  }
+  url.hash = code;
+  return url.href;
+}
+
+export function overlay_options(search: string): OverlayOptions | undefined {
+  const params: URLSearchParams = new URLSearchParams(search);
+  if (params.get('mode') !== 'overlay')
+    return undefined;
+  return { title: params.get('title') !== '0' };
+}

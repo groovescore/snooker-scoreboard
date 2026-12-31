@@ -1,33 +1,47 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
 <script module lang='ts'>
-  const pages = [
-    { id: 'setup', label: 'New game', path: 'M12 4v16M4 12h16' },
-    { id: 'saves', label: 'Saved games', path: 'M3 7h18v14H3zM2 3h20v4H2zM9 12h6' },
+  const common_pages = [
     { id: 'settings', label: 'Settings', path: 'M3 6h3m5 0h10M3 18h10m5 0h3M6 6a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M13 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0' },
     { id: 'about', label: 'About', path: 'M21 12a9 9 0 1 0-18 0a9 9 0 1 0 18 0M12 11v5M12 8v.1' },
   ] as const;
 
-  export type ShellPage = typeof pages[number]['id'];
+  export const scoreboard_pages = [
+    { id: 'setup', label: 'New game', path: 'M12 4v16M4 12h16' },
+    { id: 'saves', label: 'Saved games', path: 'M3 7h18v14H3zM2 3h20v4H2zM9 12h6' },
+    ...common_pages,
+  ] as const;
+
+  export const scoreboard_icon: string = 'M4 5h16q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V7q0-2 2-2zM7 3v4m10-4v4M12 5v15M6 11l1-1v5m8-5h3v2.5h-3V15h3';
+  export const viewer_pages = [
+    { id: 'watch', label: 'Live score', path: scoreboard_icon },
+    { id: 'recent', label: 'Recent', path: 'M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2' },
+    ...common_pages,
+  ] as const;
+
+  export type ShellPage = typeof scoreboard_pages[number]['id'];
+  export type ViewerPage = typeof viewer_pages[number]['id'];
 </script>
 
-<script lang='ts'>
+<script lang='ts' generics='Page extends string'>
   import { tick, type Snippet } from 'svelte';
   import type { LiveSharing } from './LiveSharing.svelte.ts';
   import SharingIcon from './SharingIcon.svelte';
 
   interface Props {
-    page: ShellPage;
-    sharing: LiveSharing;
-    active: boolean;
-    on_navigate: (page: ShellPage) => void;
+    pages: readonly { id: Page, label: string, path: string }[];
+    page: Page;
+    viewer?: boolean;
+    sharing?: LiveSharing;
+    active?: boolean;
+    on_navigate: (page: NoInfer<Page> | 'settings') => void;
     on_resume?: () => void;
     children: Snippet;
   }
 
-  let { page, sharing, active, on_navigate, on_resume, children }: Props = $props();
-  const ready: boolean = $derived(sharing.status.type === 'connected' && !active);
-  const sharing_title: string = $derived(`${ready ? 'Connected — no active game' : sharing.label} · Live score settings`);
+  let { pages, page, viewer = false, sharing, active, on_navigate, on_resume, children }: Props = $props();
+  const ready: boolean = $derived(sharing?.status.type === 'connected' && !active);
+  const sharing_title: string = $derived(`${ready ? 'Connected — no active game' : sharing?.label} · Live score settings`);
 
   async function show_sharing(): Promise<void> {
     on_navigate('settings');
@@ -40,7 +54,7 @@
   const title: string = $derived(pages.find(item => item.id === page)?.label ?? '');
 </script>
 
-<div class='shell'>
+<div class={{ shell: true, viewer }}>
   <header>
     <div class='bar'>
       <div class='brand'>
@@ -52,9 +66,9 @@
 	    <circle cx='26.5' cy='25' r='5.6' />
 	  </g>
 	</svg>
-	Groovescore
+	<span>Groovescore{#if viewer}{' '}<span class='live'>Live</span>{/if}</span>
       </div>
-      {#if sharing.label}
+      {#if sharing?.label}
 	<button class={{ sharing: true, ready, warning: sharing.status.type !== 'connected' }}
 		title={sharing_title} aria-label={sharing_title} onclick={show_sharing}>
 	  <SharingIcon />
@@ -62,8 +76,14 @@
       {/if}
       {#if on_resume}
 	<button class='resume' onclick={on_resume}>
-	  <svg viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'><path d='M6 3v18l15-9z' /></svg>
-	  Resume game
+	  {#if viewer}
+	    <svg viewBox='0 0 24 24' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round'
+		 stroke-linecap='round' fill='none' aria-hidden='true'><path d={scoreboard_icon} /></svg>
+	    Resume
+	  {:else}
+	    <svg viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'><path d='M6 3v18l15-9z' /></svg>
+	    Resume game
+	  {/if}
 	</button>
       {/if}
     </div>
@@ -128,6 +148,10 @@
     font-size: 1.4em;
     font-weight: 750;
     letter-spacing: -.055em;
+  }
+
+  .live {
+    color: var(--accent);
   }
 
   .brand svg {
@@ -272,7 +296,21 @@
     }
   }
 
+  @media (max-width: 430px) {
+    .viewer .resume svg {
+      display: none;
+    }
+  }
+
   @media (max-width: 380px) {
+    .viewer nav {
+      grid-template-columns: 1.16fr .9fr 1.1fr .84fr;
+    }
+
+    .viewer nav button {
+      font-size: .92rem;
+    }
+
     .brand {
       font-size: 1em;
     }

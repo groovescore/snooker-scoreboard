@@ -2,8 +2,10 @@
 <!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
   import { generate } from 'lean-qr';
+  import { duration } from './time-util.ts';
   import type { LiveStatus } from './LiveConnection.ts';
   import type { LiveSharing } from './LiveSharing.svelte.ts';
+  import { viewer_url } from './live-url.ts';
   import { max_title_length } from './live-protocol.ts';
   import type { Settings } from './Settings.ts';
 
@@ -18,7 +20,7 @@
   let input: HTMLInputElement;
   let dialog: HTMLDialogElement | undefined = $state();
   let canvas: HTMLCanvasElement | undefined = $state();
-  const url: string = $derived(`https://groovescore.app/live/#${sharing.code}`);
+  const url: string = $derived(viewer_url(sharing.code));
   // Refresh on entry to Settings or a new expiry, not on every clock tick.
   const remaining: number = $derived((sharing.expires ?? 0) - Date.now());
 
@@ -41,17 +43,6 @@
     title = '';
     save_title();
     input.focus();
-  }
-
-  function duration(ms: number): string {
-    const hours: number = Math.floor(ms / 3600000);
-    const minutes: number = Math.floor(ms / 60000) % 60;
-    const parts: string[] = [];
-    if (hours > 0)
-      parts.push(`${hours} hour${hours === 1 ? '' : 's'}`);
-    if (minutes > 0)
-      parts.push(`${minutes} minute${minutes === 1 ? '' : 's'}`);
-    return parts.join(' ') || 'less than a minute';
   }
 
   function message(status: LiveStatus): string {
@@ -129,7 +120,7 @@
   <dialog bind:this={dialog} aria-labelledby='scan-title'>
     <h2 id='scan-title'>Scan to view the live score</h2>
     <canvas bind:this={canvas} aria-label='QR code for the viewing URL'></canvas>
-    <p>Or enter this viewing code at<br />groovescore.app/live/</p>
+    <p>Or enter this viewing code at<br />{new URL(url).host}/live/</p>
     <strong>{sharing.code}</strong>
     <button onclick={() => dialog?.close()}>Close</button>
   </dialog>
