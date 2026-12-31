@@ -79,11 +79,17 @@ jobs:
         run: npm install
       - name: Build scoreboard
         run: npm run build
-      - name: Stage the build at its public path
+      - name: Stage the scoreboard and viewer at their public paths
         env:
           BUILD_PATH: ${{ matrix.path }}
         run: |
-          mkdir -p "site/$(dirname "$BUILD_PATH")"
+          prefix=$(dirname "site/$BUILD_PATH")
+          mkdir -p "$prefix"
+          # Older releases have no viewer. Its HTML references ../assets/.
+          if [ -f dist/live/index.html ]; then
+            mv dist/live "$prefix/live"
+            cp -R dist/assets "$prefix/assets"
+          fi
           mv dist "site/$BUILD_PATH"
       - name: Upload scoreboard build
         uses: actions/upload-artifact@v7
