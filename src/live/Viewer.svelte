@@ -96,8 +96,10 @@
 
 {#if overlay}
   {#if viewing.code}
-    <Overlay options={overlay} score={viewing.last?.score} title={viewing.last?.title}
-	     live={viewing.state?.type === 'score'} />
+    {#key viewing.code}
+      <Overlay options={overlay} score={viewing.last?.score} title={viewing.last?.title}
+	       live={viewing.state?.type === 'score'} />
+    {/key}
   {/if}
 {:else if watching}
   <Spectator {viewing} auto_hide={settings.auto_hide} on_menu={menu} on_fullscreen={fullscreen} />

@@ -1,9 +1,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
+  import { onDestroy } from 'svelte';
   import { value_to_csscolor } from '../lib/ball-colors.ts';
   import type { LiveScore } from '../lib/live-score.ts';
   import type { OverlayOptions } from '../lib/live-url.ts';
+  import { Highlights } from './Highlights.svelte.ts';
   import { break_balls } from './overlay.ts';
 
   interface Props {
@@ -19,6 +21,10 @@
   const flag: string = 'M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0';
   const trophy: string = 'M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v1a6 6 0 0 0 5 6M18 5h4v1a6 6 0 0 1-5 6M12 15v6M7 21h10';
   let interrupted: boolean = $state(false);
+  const highlights: Highlights = new Highlights();
+
+  $effect(() => highlights.update(live ? score : undefined));
+  onDestroy(() => highlights.clear());
 
   // Time the loss of live scoring, not the age of an unchanged score.
   $effect(() => {
@@ -87,6 +93,8 @@
 	  Live score updates interrupted
 	{:else if score.respot_black}
 	  Respotted black
+	{:else if highlights.message}
+	  {highlights.message}
 	{:else if options.title}
 	  {title}
 	{/if}
