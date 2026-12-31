@@ -93,7 +93,7 @@ export function is_live_session(value: unknown): value is LiveSession {
   return fields(value, 'code', 'expires', 'token') && valid_credentials(value);
 }
 
-function valid_message(value: unknown): value is LiveMessage {
+export function valid_message(value: unknown): value is LiveMessage {
   if (typeof value !== 'object' || value === null || !('type' in value))
     return false;
 

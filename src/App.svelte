@@ -53,7 +53,11 @@
 
   // Hack to "live update" generic stuff once per second
   let __counter = $state(0);
-  setInterval(() => __counter++, 1000)
+  setInterval(() => {
+    __counter++;
+    if (sharing.enabled && game.active)
+      sharing.publisher.tick(game);
+  }, 1000);
 
   let live_update = $derived(function(thing: string): string {
     // Do something with __counter to react to changes
