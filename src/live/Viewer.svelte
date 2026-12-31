@@ -7,6 +7,7 @@
   import { normalize_code } from '../lib/live-protocol.ts';
   import { overlay_options, relay_url, type OverlayOptions } from '../lib/live-url.ts';
   import LiveScore from './LiveScore.svelte';
+  import Overlay from './Overlay.svelte';
   import Recent from './Recent.svelte';
   import Settings from './Settings.svelte';
   import Spectator from './Spectator.svelte';
@@ -93,9 +94,14 @@
 
 <svelte:window onhashchange={read_code} />
 
-{#if watching}
+{#if overlay}
+  {#if viewing.code}
+    <Overlay options={overlay} score={viewing.last?.score} title={viewing.last?.title}
+	     live={viewing.state?.type === 'score'} />
+  {/if}
+{:else if watching}
   <Spectator {viewing} auto_hide={settings.auto_hide} on_menu={menu} on_fullscreen={fullscreen} />
-{:else if !overlay}
+{:else}
   <AppShell viewer pages={viewer_pages} {page} on_navigate={navigate}
 	    on_resume={viewing.active ? () => show(viewing.code) : viewing.last ? watch : undefined}>
     {#if page === 'watch'}

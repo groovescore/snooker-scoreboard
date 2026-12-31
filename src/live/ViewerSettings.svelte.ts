@@ -9,6 +9,7 @@ export class ViewerSettings {
   fullscreen: boolean = $state(false);
   auto_hide: boolean = $state(false);
   title: boolean = $state(true);
+  wordmark: boolean = $state(true);
 
   constructor() {
     try {
@@ -21,13 +22,15 @@ export class ViewerSettings {
         this.auto_hide = stored.auto_hide;
       if ('title' in stored && typeof stored.title === 'boolean')
         this.title = stored.title;
+      if ('wordmark' in stored && typeof stored.wordmark === 'boolean')
+        this.wordmark = stored.wordmark;
     } catch {
       // The viewer also works without storage.
     }
   }
 
   get overlay(): OverlayOptions {
-    return { title: this.title };
+    return { title: this.title, wordmark: this.wordmark };
   }
 
   save(): void {
