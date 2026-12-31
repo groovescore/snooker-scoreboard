@@ -9,6 +9,7 @@
   import LiveScore from './LiveScore.svelte';
   import Recent from './Recent.svelte';
   import Settings from './Settings.svelte';
+  import Spectator from './Spectator.svelte';
   import { RecentSessions } from './RecentSessions.svelte.ts';
   import { ViewerSettings } from './ViewerSettings.svelte.ts';
   import { Viewing } from './Viewing.svelte.ts';
@@ -22,6 +23,30 @@
   let page: ViewerPage = $state('watch');
   let input: string = $state('');
   let configuring: boolean = $state(false);
+  let watching: boolean = $state(false);
+
+  async function fullscreen(enable: boolean): Promise<void> {
+    try {
+      if (enable && !document.fullscreenElement)
+        await document.documentElement.requestFullscreen?.();
+      else if (!enable && document.fullscreenElement)
+        await document.exitFullscreen();
+    } catch {
+      // Browsers may deny fullscreen even during a user interaction.
+    }
+  }
+
+  function watch(): void {
+    watching = true;
+    window.scrollTo(0, 0);
+    if (settings.fullscreen)
+      void fullscreen(true);
+  }
+
+  function menu(): void {
+    watching = false;
+    void fullscreen(false);
+  }
 
   function navigate(next: ViewerPage): void {
     page = next;
@@ -39,6 +64,7 @@
     if (location.hash !== `#${code}`)
       history.pushState(null, '', `#${code}`);
     viewing.show(code);
+    watch();
   }
 
   function read_code(): void {
@@ -46,12 +72,17 @@
     const code: string | undefined = normalize_code(input);
     if (!code) {
       viewing.close();
+      if (watching)
+        menu();
       navigate('watch');
       return;
     }
     if (code !== input)
       history.replaceState(null, '', `#${code}`);
-    show(code);
+    input = code;
+    viewing.show(code);
+    // Direct links have no user gesture for fullscreen.
+    watching = !overlay;
   }
 
   onMount(() => {
@@ -62,9 +93,11 @@
 
 <svelte:window onhashchange={read_code} />
 
-{#if !overlay}
+{#if watching}
+  <Spectator {viewing} auto_hide={settings.auto_hide} on_menu={menu} on_fullscreen={fullscreen} />
+{:else if !overlay}
   <AppShell viewer pages={viewer_pages} {page} on_navigate={navigate}
-	    on_resume={viewing.active ? () => show(viewing.code) : undefined}>
+	    on_resume={viewing.active ? () => show(viewing.code) : viewing.last ? watch : undefined}>
     {#if page === 'watch'}
       <LiveScore bind:input {settings} {recent} {show} {configure} />
     {:else if page === 'recent'}

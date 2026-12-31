@@ -3,6 +3,7 @@
 
 import type { LiveStatus } from '../lib/LiveConnection.ts';
 import { LiveSubscriber } from '../lib/LiveSubscriber.ts';
+import type { LiveScore } from '../lib/live-score.ts';
 import type { LiveUpdate } from '../lib/live-protocol.ts';
 import type { RecentSessions } from './RecentSessions.svelte.ts';
 
@@ -16,6 +17,8 @@ export class Viewing {
   status: LiveStatus = $state.raw({ type: 'idle' });
   info: SessionInfo | undefined = $state.raw();
   state: SessionState | undefined = $state.raw();
+  // Retain the last displayed board, not the live status, across interruptions.
+  last: { score: LiveScore, title: string } | undefined = $state.raw();
 
   constructor(relay: string, private readonly recent?: RecentSessions) {
     this.subscriber = new LiveSubscriber(relay, (update: LiveUpdate) => {
@@ -25,6 +28,8 @@ export class Viewing {
       } else {
         this.state = update;
       }
+      if (this.state?.type === 'score')
+        this.last = { score: this.state.score, title: this.info?.title ?? '' };
     }, (status: LiveStatus) => {
       this.status = status;
       if (status.type !== 'connected') {
@@ -32,6 +37,24 @@ export class Viewing {
         this.info = undefined;
       }
     });
+  }
+
+  get notice(): string {
+    switch (this.status.type) {
+      case 'idle': return '';
+      case 'connecting': return 'Connecting…';
+      case 'reconnecting': return 'Reconnecting…';
+      case 'expired': return 'Viewing code expired';
+      case 'error': return 'Unable to show score';
+      case 'connected':
+        switch (this.state?.type) {
+          case 'score': return '';
+          case 'ready': return 'Waiting for a game…';
+          case 'stopped': return 'Sharing stopped';
+          case 'disconnected': return 'Scoreboard disconnected';
+          default: return 'Waiting for scoreboard…';
+        }
+    }
   }
 
   get active(): boolean {
@@ -45,6 +68,8 @@ export class Viewing {
         this.recent?.remember(code, this.info);
       return;
     }
+    if (this.code !== code)
+      this.last = undefined;
     this.code = code;
     this.subscriber.subscribe(code);
   }
@@ -52,5 +77,6 @@ export class Viewing {
   close(): void {
     this.subscriber.close();
     this.code = undefined;
+    this.last = undefined;
   }
 }

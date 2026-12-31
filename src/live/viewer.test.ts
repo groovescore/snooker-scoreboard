@@ -4,7 +4,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { overlay_options, viewer_url } from '../lib/live-url.ts';
 import { mock_sockets, type TestSocket } from '../lib/live-test-utils.ts';
-import { setup_storage } from '../lib/test-utils.ts';
+import { live_score, type LiveScore } from '../lib/live-score.ts';
+import { State } from '../lib/State.ts';
+import { new_options, setup_storage } from '../lib/test-utils.ts';
 import { RecentSessions, type RecentSession } from './RecentSessions.svelte.ts';
 import { ViewerSettings } from './ViewerSettings.svelte.ts';
 import { Viewing } from './Viewing.svelte.ts';
@@ -26,10 +28,13 @@ afterEach(() => {
 it('keeps OBS configuration in the URL, independent of later preferences', () => {
   const settings: ViewerSettings = new ViewerSettings();
   settings.title = false;
+  expect(settings.auto_hide).toBe(false);
+  settings.auto_hide = true;
   settings.fullscreen = true;
   settings.save();
   const restored: ViewerSettings = new ViewerSettings();
   expect(restored.fullscreen).toBe(true);
+  expect(restored.auto_hide).toBe(true);
   const url: URL = new URL(viewer_url('ABC123', restored.overlay));
   expect(url.href).toBe('http://localhost:5173/live/?mode=overlay&title=0#ABC123');
   restored.title = true;
@@ -107,6 +112,50 @@ it('reuses the current subscription and keeps session metadata separate from sta
   expect(recent.entries).toHaveLength(1);
   viewing.close();
   expect(viewing.active).toBe(false);
+});
+
+it('retains the last board through interruptions but never across viewing codes', () => {
+  const sockets: TestSocket[] = mock_sockets();
+  const viewing: Viewing = new Viewing(relay);
+  const score: LiveScore = live_score(new State(new_options()));
+  viewing.show('ABC123');
+  expect(viewing.notice).toBe('Connecting…');
+  sockets[0].open();
+  sockets[0].receive({ type: 'waiting' });
+  expect(viewing.notice).toBe('Waiting for scoreboard…');
+  expect(viewing.last).toBeUndefined();
+  sockets[0].receive({ type: 'score', score });
+  sockets[0].receive({ type: 'session_info', title: 'Table 3', expires: day });
+  expect(viewing.notice).toBe('');
+  for (const [type, message] of Object.entries({
+    disconnected: 'Scoreboard disconnected', stopped: 'Sharing stopped', ready: 'Waiting for a game…',
+  })) {
+    sockets[0].receive({ type });
+    expect(viewing.notice).toBe(message);
+    expect(viewing.last).toEqual({ score, title: 'Table 3' });
+  }
+  sockets[0].close();
+  expect(viewing.notice).toBe('Reconnecting…');
+  expect(viewing.state).toBeUndefined();
+  expect(viewing.last).toEqual({ score, title: 'Table 3' });
+  vi.advanceTimersByTime(1100);
+  sockets[1].open();
+  sockets[1].receive({ type: 'session_info', title: '', expires: day });
+  sockets[1].receive({ type: 'score', score: { ...score, best_of: 7 } });
+  expect(viewing.notice).toBe('');
+  expect(viewing.last?.title).toBe('');
+  sockets[1].receive({ type: 'expired' });
+  expect(viewing.notice).toBe('Viewing code expired');
+  expect(viewing.last?.score.best_of).toBe(7);
+  viewing.show('XYZ789');
+  expect(viewing.last).toBeUndefined();
+  sockets[2].open();
+  sockets[2].receive({ type: 'score', score });
+  sockets[2].receive({ type: 'error', reason: 'invalid_message', retryable: false });
+  expect(viewing.notice).toBe('Unable to show score');
+  expect(viewing.last?.score).toEqual(score);
+  viewing.close();
+  expect(viewing.last).toBeUndefined();
 });
 
 it('receives metadata without writing browser history in overlay mode', () => {

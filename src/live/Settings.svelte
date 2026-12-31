@@ -27,6 +27,13 @@
       settings.save();
     }} />
   </label>
+  <label>
+    Auto-hide controls
+    <input type='checkbox' checked={settings.auto_hide} onchange={(event) => {
+      settings.auto_hide = event.currentTarget.checked;
+      settings.save();
+    }} />
+  </label>
 </section>
 <section class='viewer-card' bind:this={overlay} tabindex='-1'>
   <h2>OBS overlay</h2>

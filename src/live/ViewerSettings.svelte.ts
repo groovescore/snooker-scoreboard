@@ -7,6 +7,7 @@ const key: string = 'groovescore-viewer-settings-v1';
 
 export class ViewerSettings {
   fullscreen: boolean = $state(false);
+  auto_hide: boolean = $state(false);
   title: boolean = $state(true);
 
   constructor() {
@@ -16,6 +17,8 @@ export class ViewerSettings {
         return;
       if ('fullscreen' in stored && typeof stored.fullscreen === 'boolean')
         this.fullscreen = stored.fullscreen;
+      if ('auto_hide' in stored && typeof stored.auto_hide === 'boolean')
+        this.auto_hide = stored.auto_hide;
       if ('title' in stored && typeof stored.title === 'boolean')
         this.title = stored.title;
     } catch {
@@ -29,7 +32,9 @@ export class ViewerSettings {
 
   save(): void {
     try {
-      localStorage.setItem(key, JSON.stringify({ fullscreen: this.fullscreen, ...this.overlay }));
+      localStorage.setItem(key, JSON.stringify({
+        fullscreen: this.fullscreen, auto_hide: this.auto_hide, ...this.overlay,
+      }));
     } catch {
       // Use the preferences in memory for this visit.
     }
