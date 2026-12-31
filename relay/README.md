@@ -93,11 +93,13 @@ are not replayed on subscription and never replace the cached score. Slow
 subscribers may miss highlights. `text` must contain non-whitespace text
 and fit in 64 Unicode code points. The literal `{time}` must occur exactly
 once with `seconds` (integer 0–999999), and never without it. Viewers count
-up locally from receipt. Invalid highlights follow the usual invalid-message
-handling.
+up locally from receipt. Optional `player` (0 or 1) indexes `players` in
+the current score so viewers can display the name separately from `text`.
+Invalid highlights follow the usual invalid-message handling.
 
 ```json
 {"type":"highlight","text":"Frame time {time}","seconds":1800}
+{"type":"highlight","player":0,"text":"{time} since last pot","seconds":600}
 ```
 
 For a known session, subscribers receive `session_info` before the current

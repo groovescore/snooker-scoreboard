@@ -123,6 +123,8 @@ def parse_update(raw: str | bytes) -> dict[str, object]:
         case {"type": "publisher_info", "title": str(title), **extra} if not extra and len(title) <= 64:
             return message
         case {"type": "highlight", "text": str(text), **extra} if text.strip() and len(text) <= 64:
+            if "player" in extra and not _integer(extra.pop("player"), 0, 1):
+                raise InvalidMessage
             if not extra and "{time}" not in text:
                 return message
             if extra.keys() == {"seconds"} and _integer(extra["seconds"]) and text.count("{time}") == 1:
