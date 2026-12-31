@@ -201,6 +201,26 @@ class ServerTest(ServerCase):
     async def asyncSetUp(self):
         await self.start_server()
 
+    async def test_highlights_only_reach_current_subscribers(self):
+        publisher, session = await self.create()
+        first = await self.subscribe(session["code"])
+        await self.receive(first, "ready")
+        await publisher.send(SCORE)
+        await self.receive(first, "score")
+        timed = {"type": "highlight", "text": "Frame time {time}", "seconds": 1800}
+        await publisher.send(json.dumps(timed))
+        self.assertEqual(await self.receive(first, "highlight"), timed)
+        late = await self.subscribe(session["code"])
+        await self.receive(late, "score")
+        plain = {"type": "highlight", "text": "High break 75"}
+        await publisher.send(json.dumps(plain))
+        for subscriber in (first, late):
+            self.assertEqual(await self.receive(subscriber, "highlight"), plain)
+        await publisher.send('{"type":"highlight","text":"Missing {time}"}')
+        self.assertEqual((await self.receive(publisher, "error"))["reason"], "invalid_message")
+        for subscriber in (first, late):
+            await self.receive(subscriber, "disconnected")
+
     async def test_metadata_and_scores_are_independent(self):
         publisher, session = await self.create()
         subscriber = await self.subscribe_code(session["code"])

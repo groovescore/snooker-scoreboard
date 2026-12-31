@@ -88,6 +88,18 @@ Omitting the message retains the last title; an empty string clears it.
 {"type":"publisher_info","title":"Table 3"}
 ```
 
+Publishers can send transient highlights to connected subscribers. They
+are not replayed on subscription and never replace the cached score. Slow
+subscribers may miss highlights. `text` must contain non-whitespace text
+and fit in 64 Unicode code points. The literal `{time}` must occur exactly
+once with `seconds` (integer 0–999999), and never without it. Viewers count
+up locally from receipt. Invalid highlights follow the usual invalid-message
+handling.
+
+```json
+{"type":"highlight","text":"Frame time {time}","seconds":1800}
+```
+
 For a known session, subscribers receive `session_info` before the current
 state and again when the title changes. `expires` is the original session
 expiry in Unix milliseconds. An unknown code gets only `waiting` until a
@@ -142,7 +154,7 @@ The relay logs the effective limits at startup.
 | `GROOVERELAY_MAX_PUBLISHERS` | 50 | Concurrent publishers across all sessions |
 | `GROOVERELAY_MAX_SUBSCRIBERS_PER_SESSION` | 20 | Subscribers per viewing code, including those waiting for a publisher |
 | `GROOVERELAY_MAX_CREATIONS_PER_MINUTE` | 30 | Successful `create` requests across the relay in the last 60 seconds |
-| `GROOVERELAY_MAX_SCORES_PER_SECOND` | 10 | Accepted `score` and `publisher_info` messages per session in the last second, counted separately |
+| `GROOVERELAY_MAX_SCORES_PER_SECOND` | 10 | Accepted `score`, `publisher_info` and `highlight` messages per session in the last second, counted separately |
 
 Limits apply together. For example, 20 publishers with five subscribers
 each use 120 of the 200 connection slots. A waiting subscriber consumes a

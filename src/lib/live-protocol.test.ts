@@ -49,6 +49,19 @@ it('requires a bounded title and relay expiry in session metadata', () => {
     expect(parse_live_message(JSON.stringify({ ...info, ...change }))).toBeUndefined();
 });
 
+it('requires exactly one time placeholder for timed highlights and none for plain text', () => {
+  const plain = { type: 'highlight', text: '🎱'.repeat(64) };
+  const timed = { type: 'highlight', text: '{time} since last pot', seconds: 0 };
+  for (const valid of [plain, timed, { ...timed, seconds: 999999 }])
+    expect(parse_live_message(JSON.stringify(valid))).toEqual(valid);
+  for (const invalid of [
+    { type: 'highlight' }, { ...plain, text: ' ' }, { ...plain, text: 1 }, { ...plain, text: '🎱'.repeat(65) },
+    { ...plain, text: '{time}' }, { ...plain, seconds: 1 }, { ...timed, text: '{time}{time}' }, { ...timed, extra: 1 },
+    ...[null, true, -1, 0.5, '1', 1000000].map((seconds: unknown) => ({ ...timed, seconds })),
+  ])
+    expect(parse_live_message(JSON.stringify(invalid))).toBeUndefined();
+});
+
 it('rejects malformed or unexpected relay messages', () => {
   for (const raw of [null, new Uint8Array(), '', '{', '[]', 'null', 'true', '"ready"'])
     expect(parse_live_message(raw)).toBeUndefined();

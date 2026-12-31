@@ -81,6 +81,20 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(parse_update('{"type":"stop"}'), {"type": "stop"})
         self.assertEqual(parse_update(json.dumps(self.message)), self.message)
 
+    def test_highlight(self):
+        plain = {"type": "highlight", "text": "🎱" * 64}
+        timed = {"type": "highlight", "text": "{time} since last pot", "seconds": 0}
+        for valid in (plain, timed, {**timed, "seconds": 999999}):
+            self.assertEqual(parse_update(json.dumps(valid)), valid)
+        for invalid in (
+            {"type": "highlight"}, {**plain, "text": " "}, {**plain, "text": 1},
+            {**plain, "text": "🎱" * 65}, {**plain, "text": "{time}"}, {**plain, "seconds": 1},
+            {**timed, "text": "{time}{time}"}, {**timed, "extra": 1},
+            *({**timed, "seconds": value} for value in (None, True, -1, 0.5, "1", 1000000)),
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(InvalidMessage):
+                parse_update(json.dumps(invalid))
+
     def test_publisher_info(self):
         for title in ("", "🎱" * 64):
             info = {"type": "publisher_info", "title": title}
