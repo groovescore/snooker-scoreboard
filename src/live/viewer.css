@@ -29,14 +29,23 @@
 
 .viewer-actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 14em) 1fr;
   align-items: center;
-  gap: 12px 8px;
+  gap: 16px 8px;
+}
+
+.viewer-actions > div:first-child {
+  grid-column: 1 / -1;
+}
+
+@media (width > 410px) {
+  .viewer-actions > button:last-of-type {
+    justify-self: start;
+  }
 }
 
 .viewer-actions p {
   font-size: .94em;
-  text-wrap: balance;
 }
 
 .viewer-card button {
@@ -94,14 +103,6 @@
 }
 
 @media (max-width: 680px) {
-  .viewer-actions {
-    grid-template-columns: auto auto;
-  }
-
-  .viewer-actions > div:first-child {
-    grid-column: 1 / -1;
-  }
-
   .viewer-actions button {
     padding-inline: 10px;
     font-size: 1rem;
