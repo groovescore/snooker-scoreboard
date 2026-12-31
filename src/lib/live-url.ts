@@ -7,7 +7,8 @@ export type OverlayOptions = { title: boolean, wordmark: boolean, highlights: bo
 
 export function viewer_url(code: string, overlay?: OverlayOptions): string {
   const origin: string = import.meta.env.DEV ? location.origin : 'https://groovescore.app';
-  const url: URL = new URL('/live/', origin);
+  const branch: string | undefined = import.meta.env.DEV ? undefined : import.meta.env.VITE_BRANCH;
+  const url: URL = new URL(branch ? `/${encodeURIComponent(branch)}/live/` : '/live/', origin);
   if (overlay) {
     url.searchParams.set('mode', 'overlay');
     url.searchParams.set('title', overlay.title ? '1' : '0');

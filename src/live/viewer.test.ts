@@ -24,7 +24,20 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+it('links to the branch viewer for branch builds and the stable viewer for tags', () => {
+  vi.stubEnv('DEV', false);
+  vi.stubEnv('VITE_BRANCH', 'relay');
+  expect(viewer_url('ABC123')).toBe('https://groovescore.app/relay/live/#ABC123');
+  const overlay: URL = new URL(viewer_url('ABC123', new ViewerSettings().overlay));
+  expect(overlay.pathname).toBe('/relay/live/');
+  vi.stubEnv('VITE_BRANCH', 'test#1');
+  expect(viewer_url('ABC123')).toBe('https://groovescore.app/test%231/live/#ABC123');
+  vi.stubEnv('VITE_BRANCH', '');
+  expect(viewer_url('ABC123')).toBe('https://groovescore.app/live/#ABC123');
 });
 
 it('keeps OBS configuration in the URL, independent of later preferences', () => {

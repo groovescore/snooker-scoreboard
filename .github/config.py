@@ -38,13 +38,11 @@ def main():
     refs = []
 
     if args.tags:
-        refs += git_tags()
+        refs += [{'ref': tag, 'name': tag, 'branch': ''} for tag in git_tags() if '/' not in tag]
 
     if args.branches:
-        refs += git_branches()
-        refs = [ ref for ref in refs if '/' not in ref ]
-
-    refs = [ { 'ref': ref, 'name': ref } for ref in refs ]
+        refs += [{'ref': branch, 'name': branch, 'branch': branch}
+                 for branch in git_branches() if '/' not in branch]
 
     matrix = {
         'include': refs,

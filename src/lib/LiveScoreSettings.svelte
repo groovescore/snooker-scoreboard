@@ -20,7 +20,7 @@
   let input: HTMLInputElement;
   let dialog: HTMLDialogElement | undefined = $state();
   let canvas: HTMLCanvasElement | undefined = $state();
-  const url: string = $derived(viewer_url(sharing.code));
+  const url: URL = $derived(new URL(viewer_url(sharing.code)));
   // Refresh on entry to Settings or a new expiry, not on every clock tick.
   const remaining: number = $derived((sharing.expires ?? 0) - Date.now());
 
@@ -64,7 +64,7 @@
   function show_qr(): void {
     if (!canvas || !dialog)
       return;
-    generate(url).toCanvas(canvas, { pad: 4 });
+    generate(url.href).toCanvas(canvas, { pad: 4 });
     dialog.showModal();
   }
 
@@ -106,7 +106,7 @@
   <div class='details'>
     Share this link or QR code with viewers.
     <div class='address'>
-      <a href={url} target='_blank' rel='noopener noreferrer'>{url}</a>
+      <a href={url.href} target='_blank' rel='noopener noreferrer'>{url.href}</a>
       <button class='qr' aria-label='Show QR code' title='Show QR code' onclick={show_qr}>
 	<svg width='28' height='28' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'
 	     stroke-linejoin='round' fill='none' aria-hidden='true'>
@@ -120,7 +120,7 @@
   <dialog bind:this={dialog} aria-labelledby='scan-title'>
     <h2 id='scan-title'>Scan to view the live score</h2>
     <canvas bind:this={canvas} aria-label='QR code for the viewing URL'></canvas>
-    <p>Or enter this viewing code at<br />{new URL(url).host}/live/</p>
+    <p>Or enter this viewing code at<br />{url.host}{url.pathname}</p>
     <strong>{sharing.code}</strong>
     <button onclick={() => dialog?.close()}>Close</button>
   </dialog>
