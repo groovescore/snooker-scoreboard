@@ -38,17 +38,18 @@
       <rect x='8' y='8' width='13' height='13' rx='2' /><path d='M15 5V3H3v12h2' />
     </svg>
   {/if}
-  Copy OBS URL
+  Copy overlay URL
 </button>
 {#if url && (manual === url || copied === url)}
   <div class='result' role='status'>
-    {manual === url ? 'Select and copy the URL below for your OBS Browser Source.' : 'Copied. Paste this URL into an OBS Browser Source.'}
+    {manual === url ? 'Select and copy the URL below for your Browser Source in OBS Studio.' : 'Copied. Paste this URL into a Browser Source in OBS Studio.'}
     <code oncopy={() => recent.remember(code)}>{url}</code>
   </div>
 {/if}
 
 <style>
   .result {
+    order: 1;
     grid-column: 1 / -1;
     padding: 14px;
     border-radius: 10px;

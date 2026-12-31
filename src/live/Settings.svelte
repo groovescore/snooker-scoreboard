@@ -44,7 +44,7 @@
   </label>
 </section>
 <section class='viewer-card' bind:this={overlay} tabindex='-1'>
-  <h2>OBS overlay</h2>
+  <h2>Streaming overlay</h2>
   <label>
     Show session title
     <input type='checkbox' aria-describedby='title-help' checked={settings.title} onchange={(event) => {
@@ -71,10 +71,10 @@
   <div class='actions'>
     <button class='secondary' onclick={() => preview.showModal()}>Preview overlay</button>
     {#if on_back}
-      <button class='plain' onclick={on_back}>Back to Live score</button>
+      <button class='plain' onclick={on_back}>Back</button>
     {/if}
   </div>
-  <p>To apply changes in OBS, copy a new URL and paste it into your Browser Source.</p>
+  <p>To apply changes in OBS Studio, copy a new URL and paste it into your Browser Source.</p>
   <dialog bind:this={preview} aria-labelledby='preview-title'>
     <header>
       <h2 id='preview-title'>Overlay preview</h2>
