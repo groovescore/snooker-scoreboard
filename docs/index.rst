@@ -55,7 +55,7 @@ Have a question, found a bug, or want to suggest a feature? Let us know on
    :maxdepth: 2
    :hidden:
 
-   Introduction <self>
+   Overview <self>
    privacy
    license
    developers/index
