@@ -58,4 +58,4 @@ Have a question, found a bug, or want to suggest a feature? Let us know on
    Introduction <self>
    privacy
    license
-   developers
+   developers/index
