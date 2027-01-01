@@ -30,6 +30,7 @@ html_css_files = ['groovescore.css']
 html_theme_options = {
     'accent_color': 'jade',
     'show_ai_links': False,
+    'nav_socials': [],
     'nav_links': [
         {'title': 'Scoreboard App', 'url': 'latest.html', 'resource': True},
     ],
