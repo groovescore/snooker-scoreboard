@@ -24,7 +24,7 @@ html.dark {
 }
 
 /* Sphinx |dev| links */
-a.reference[href$="#development-version"] {
+.dev-badge a.reference {
   display: inline-block;
   margin-inline-start: 0.2em;
   text-decoration: none;
@@ -38,6 +38,6 @@ a.reference[href$="#development-version"] {
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
-a.reference[href$="#development-version"]:hover {
+.dev-badge a.reference:hover {
   text-decoration: underline;
 }

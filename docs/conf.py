@@ -6,6 +6,9 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+from docutils import nodes
+from sphinx.roles import XRefRole
+
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
@@ -18,8 +21,18 @@ author = 'Jani Nikula'
 
 extensions = []
 
+
+def dev_badge(name, rawtext, text, lineno, inliner, options=None, content=None):
+    links, messages = XRefRole()('std:ref', rawtext, text, lineno, inliner)
+    return [nodes.inline('', '', *links, classes=['dev-badge'])], messages
+
+
+def setup(app):
+    app.add_role('dev-badge', dev_badge)
+
+
 rst_epilog = """
-.. |dev| replace:: :ref:`Development version <development-version>`
+.. |dev| replace:: :dev-badge:`development-version`
 """
 
 templates_path = ['_templates']
