@@ -18,6 +18,10 @@ author = 'Jani Nikula'
 
 extensions = []
 
+rst_epilog = """
+.. |dev| replace:: :ref:`Development version <development-version>`
+"""
+
 templates_path = ['_templates']
 exclude_patterns = ['_build']
 

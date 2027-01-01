@@ -4,6 +4,36 @@
 Developers
 ==========
 
+.. _development-version:
+
+Development version
+-------------------
+
+The development version is built from the ``main`` branch and is
+intended primarily for developers. Features marked |dev| are not yet
+available in the latest release.
+
+.. warning::
+
+   The development version shares browser storage with released
+   versions of Groovescore. Using it may make your saved games and
+   settings unreadable by any version.
+
+   Saved game compatibility is only guaranteed when upgrading from
+   an older release to a newer release. This guarantee does not
+   extend to development versions.
+
+   To try the development version without risking your saved games
+   and settings, use a separate browser profile or a private browsing
+   window.
+
+`Open the development version of the scoreboard`_
+
+.. _Open the development version of the scoreboard: https://groovescore.app/main/
+
+Local development
+-----------------
+
 Use Node.js 24 to match CI. From the repository root, install the locked
 dependencies and start the Vite development server::
 
