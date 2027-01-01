@@ -58,6 +58,7 @@ Have a question, found a bug, or want to suggest a feature?
 
    Overview <self>
    scoreboard
+   live/index
    privacy
    relay-policy
    license
