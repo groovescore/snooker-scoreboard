@@ -29,7 +29,7 @@ available in the latest release.
 
 `Open the development version of the scoreboard`_
 
-.. _Open the development version of the scoreboard: https://groovescore.app/main/
+.. _Open the development version of the scoreboard: https://groovescore.app/main/scoreboard/
 
 Local development
 -----------------
@@ -50,8 +50,13 @@ To build this documentation, install Sphinx in a Python virtual environment::
    python -m pip install -r requirements.txt
    make html
 
-Open ``_build/html/index.html``. The Pages workflow adds the application
-builds and the ``latest.html`` redirect separately.
+Open ``_build/html/index.html``. The Pages workflow publishes this guide
+at ``/guide/`` and builds the scoreboard separately:
+
+* ``/scoreboard/`` serves the latest release, or ``main`` if there are
+  no tags.
+* ``/main/scoreboard/`` serves the development version.
+* ``/experimental/<branch>/scoreboard/`` serves other branch builds.
 
 .. toctree::
    :maxdepth: 1

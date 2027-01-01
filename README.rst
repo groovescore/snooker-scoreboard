@@ -10,8 +10,8 @@ No installation or account required.
 
 `Open the scoreboard`_ (latest release) or browse the `documentation`_.
 
-.. _Open the scoreboard: https://groovescore.app/latest.html
-.. _documentation: https://groovescore.app/
+.. _Open the scoreboard: https://groovescore.app/scoreboard/
+.. _documentation: https://groovescore.app/guide/
 
 Development
 -----------
@@ -24,8 +24,8 @@ storage with released versions. To protect your saved games and settings,
 try it in a separate browser profile or a private window.
 
 .. _Svelte 5: https://svelte.dev/
-.. _developer documentation: https://groovescore.app/developers/
-.. _development version: https://groovescore.app/developers/#development-version
+.. _developer documentation: https://groovescore.app/guide/developers/
+.. _development version: https://groovescore.app/guide/developers/#development-version
 
 License
 -------
@@ -36,7 +36,7 @@ Public License v3.0 or later`_ (AGPL-3.0-or-later).
 See the `license overview`_ for what this means in practice,
 including commercial use and broadcasting.
 
-.. _license overview: https://groovescore.app/license.html
+.. _license overview: https://groovescore.app/guide/license.html
 .. _GNU Affero General Public License v3.0 or later:
   https://spdx.org/licenses/AGPL-3.0-or-later.html
 

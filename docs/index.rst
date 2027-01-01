@@ -12,7 +12,7 @@ no ads.
 
 The scoreboard works best on a tablet in landscape mode or a larger screen.
 
-.. _Open scoreboard: latest.html
+.. _Open scoreboard: https://groovescore.app/scoreboard/
 
 Features
 --------

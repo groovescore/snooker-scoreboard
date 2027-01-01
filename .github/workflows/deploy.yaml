@@ -12,19 +12,15 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.version-matrix.outputs.matrix }}
-      latest: ${{ steps.latest.outputs.latest }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: version-matrix
-        run: echo "matrix=$(.github/config.py --tags --branches)" | tee $GITHUB_OUTPUT
-      - id: latest
-        run: echo "latest=$(.github/config.py --latest)" | tee $GITHUB_OUTPUT
+        run: echo "matrix=$(.github/config.py)" | tee $GITHUB_OUTPUT
 
   build-docs:
     runs-on: ubuntu-latest
-    needs: configure
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,11 +29,19 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
-      - run: sphinx-build docs _build
-      - run: |
+      - run: sphinx-build docs _build/guide
+      - name: Create entry points and compatibility redirects
+        run: |
           pip install jinja2-cli
-          jinja2 -D target=${{ needs.configure.outputs.latest }} templates/redirect.html > _build/latest.html
-          cat _build/latest.html
+          redirect() {
+            mkdir -p "_build/$(dirname "$1")"
+            jinja2 -D "target=$2" templates/redirect.html > "_build/$1"
+          }
+          redirect index.html /guide/
+          redirect latest.html /scoreboard/
+          redirect v0.1.0/index.html /scoreboard/
+          redirect v0.2.0/index.html /scoreboard/
+          redirect main/index.html /main/scoreboard/
       - uses: actions/upload-artifact@v7
         with:
           name: docs-artifact
@@ -58,15 +62,21 @@ jobs:
           node-version: '24'
       - run: npm install
       - run: npm run build
+      - name: Stage the build at its public path
+        env:
+          BUILD_PATH: ${{ matrix.path }}
+        run: |
+          mkdir -p "site/$(dirname "$BUILD_PATH")"
+          mv dist "site/$BUILD_PATH"
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.name }}
-          path: dist
+          name: app-${{ strategy.job-index }}
+          path: site
           if-no-files-found: error
 
   deploy:
     runs-on: ubuntu-latest
-    needs: [configure, build-docs, build-app]
+    needs: [build-docs, build-app]
     permissions:
       pages: write
       id-token: write
@@ -75,8 +85,8 @@ jobs:
       url: ${{steps.deployment.outputs.page_url}}
     steps:
       - uses: actions/download-artifact@v8
-      - run: find
-      - run: mv docs-artifact/* .
+        with:
+          merge-multiple: true
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

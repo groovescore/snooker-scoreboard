@@ -5,7 +5,7 @@
 
   const project: string = 'https://github.com/groovescore/snooker-scoreboard';
   const links = [
-    { label: 'Documentation', href: 'https://groovescore.app/' },
+    { label: 'Documentation', href: 'https://groovescore.app/guide/' },
     { label: 'Source code', href: project },
     { label: 'Report an issue', href: `${project}/issues` },
     { label: 'GNU AGPL 3.0 or later', href: 'https://spdx.org/licenses/AGPL-3.0-or-later.html' },

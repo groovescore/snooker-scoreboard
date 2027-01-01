@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
-import argparse
 import json
 import subprocess
 
@@ -12,7 +11,7 @@ def git(cmd):
 def git_tags():
     cmd = ['git', 'tag', '--list', '--sort=version:refname']
 
-    return git(cmd)
+    return [tag for tag in git(cmd) if '/' not in tag]
 
 def git_branches():
     cmd = ['git', 'branch', '--remotes', '--format=%(refname:short)']
@@ -21,36 +20,17 @@ def git_branches():
             if branch not in ['origin/HEAD', 'origin']]
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--tags', action='store_true')
-    parser.add_argument('--branches', action='store_true')
-    parser.add_argument('--latest', action='store_true')
-    args = parser.parse_args()
+    tags = git_tags()
+    latest = f'refs/tags/{tags[-1]}' if tags else 'refs/heads/main'
+    builds = [{'ref': latest, 'path': 'scoreboard'}]
 
-    if args.latest:
-        tags = git_tags()
-        if tags:
-            print(tags[-1])
-        else:
-            print('main')
-        return
+    for branch in git_branches():
+        if '/' in branch:
+            continue
+        prefix = 'main' if branch == 'main' else f'experimental/{branch}'
+        builds.append({'ref': f'refs/heads/{branch}', 'path': f'{prefix}/scoreboard'})
 
-    refs = []
-
-    if args.tags:
-        refs += git_tags()
-
-    if args.branches:
-        refs += git_branches()
-        refs = [ ref for ref in refs if '/' not in ref ]
-
-    refs = [ { 'ref': ref, 'name': ref } for ref in refs ]
-
-    matrix = {
-        'include': refs,
-    }
-
-    print(json.dumps(matrix))
+    print(json.dumps({'include': builds}))
 
 if __name__ == '__main__':
     main()

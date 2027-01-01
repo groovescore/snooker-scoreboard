@@ -39,7 +39,7 @@ html_theme_options = {
     'show_ai_links': False,
     'nav_socials': [],
     'nav_links': [
-        {'title': 'Open scoreboard', 'url': 'latest.html', 'resource': True},
+        {'title': 'Open scoreboard', 'url': 'https://groovescore.app/scoreboard/'},
     ],
     'github_url': 'https://github.com/groovescore/snooker-scoreboard',
 }
