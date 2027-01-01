@@ -48,6 +48,8 @@ Run ``make check`` for Svelte and TypeScript diagnostics, ``make test``
 for the frontend tests and ``make build`` for the production build in
 ``dist/``.
 
+.. _local-sharing:
+
 Live score sharing
 ~~~~~~~~~~~~~~~~~~
 
@@ -68,6 +70,7 @@ accepts publishers such as the Python test client, but not browsers.
 Turn on sharing in the scoreboard and open the viewing link in another
 tab. Both applications connect to ``ws://127.0.0.1:8765`` in development.
 Production builds use the hosted relay, even under ``vite preview``.
+See :doc:`relay` to run your own service or write a custom viewer.
 
 Documentation
 ~~~~~~~~~~~~~
@@ -98,4 +101,5 @@ Builds that include Groovescore Live serve it at ``live/`` alongside
    architecture
    game-state
    save-format
+   relay
    testing
