@@ -32,9 +32,10 @@ without notice. Excessive use or abuse may lead to the service being
 shut down for everyone.
 
 If you rely on live score sharing for an event or broadcast, make sure
-you have a backup plan. One option is to run your own relay alongside
-local copies of the scoreboard and viewer. On a single computer, setup
-takes just a few commands.
+you have a backup plan. One option is to :ref:`run your own relay
+<self-hosting-relay>` alongside local copies of the scoreboard and viewer.
+On a single computer, :ref:`setup <local-sharing>` takes just a few
+commands.
 
 Software license
 ----------------
