@@ -20,10 +20,15 @@ Features
 * The scoreboard is free and open source, and always will be. See the
   :doc:`license <license>`.
 
-* Private by design. Player names and match details stay in your
-  browser. See the :doc:`privacy policy <privacy>`.
+* Private by design. Player names and match details stay in your browser
+  unless you explicitly turn on live score sharing. See the
+  :doc:`privacy policy <privacy>`.
 
-* Works offline once the scoreboard has loaded.
+* Share the live score with spectators using a link or viewing code.
+  |dev|
+
+* Works offline once the scoreboard has loaded. Live score sharing
+  requires an internet connection.
 
 * Supports touch, mouse, and keyboard input.
 
