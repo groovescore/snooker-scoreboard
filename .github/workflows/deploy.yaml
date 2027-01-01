@@ -11,13 +11,13 @@ jobs:
   configure:
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.version-matrix.outputs.matrix }}
+      matrix: ${{ steps.deploy-matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - id: version-matrix
-        run: echo "matrix=$(.github/config.py)" | tee $GITHUB_OUTPUT
+      - id: deploy-matrix
+        run: echo "matrix=$(.github/deploy-matrix.py)" | tee $GITHUB_OUTPUT
 
   build-docs:
     runs-on: ubuntu-latest
