@@ -83,16 +83,8 @@ from the repository root::
    python -m pip install -r requirements.txt
    make html
 
-Open ``_build/html/index.html``. The Pages workflow publishes this guide
-at ``/guide/`` and builds the applications separately:
-
-* ``/scoreboard/`` serves the latest release, or ``main`` if there are
-  no tags.
-* ``/main/scoreboard/`` serves the development version.
-* ``/experimental/<branch>/scoreboard/`` serves other branch builds.
-
-Builds that include Groovescore Live serve it at ``live/`` alongside
-``scoreboard/``.
+Open ``_build/html/index.html``. See :doc:`deployment` for how the guide
+and applications are published.
 
 .. toctree::
    :maxdepth: 1
@@ -103,3 +95,4 @@ Builds that include Groovescore Live serve it at ``live/`` alongside
    save-format
    relay
    testing
+   deployment
