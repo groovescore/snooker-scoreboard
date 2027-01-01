@@ -12,6 +12,8 @@ no ads.
 
 The scoreboard works best on a tablet in landscape mode or a larger screen.
 
+.. _Open scoreboard: latest.html
+
 Features
 --------
 
@@ -33,21 +35,17 @@ Features
 
 * Manual corrections to scores and ball counts.
 
-Three-player snooker
---------------------
-
-Looking for a three-player version? See `Piste on Piste`_.
-
-.. _Piste on Piste: https://pop.groovescore.app
-
 Contact
 -------
 
 Have a question, found a bug, or want to suggest a feature?
 :doc:`Get in touch <contact>`.
 
-.. _Open scoreboard: latest.html
+.. seealso::
 
+   For three-player snooker, see `Piste on Piste`_.
+
+.. _Piste on Piste: https://pop.groovescore.app
 
 .. toctree::
    :maxdepth: 2

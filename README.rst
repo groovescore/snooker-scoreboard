@@ -27,13 +27,6 @@ try it in a separate browser profile or a private window.
 .. _developer documentation: https://groovescore.app/developers/
 .. _development version: https://groovescore.app/developers/#development-version
 
-Three-Player Snooker
---------------------
-
-Looking for a three-player version? See `Piste on Piste`_.
-
-.. _Piste on Piste: https://github.com/groovescore/piste-on-piste
-
 License
 -------
 
@@ -55,3 +48,11 @@ reports. For security or privacy concerns, please `contact us by email`_.
 
 .. _GitHub Issues: https://github.com/groovescore/snooker-scoreboard/issues
 .. _contact us by email: mailto:groovescore@groovescore.app
+
+Related projects
+----------------
+
+Groovescore grew out of `Piste on Piste`_, a scoreboard for
+three-player snooker.
+
+.. _Piste on Piste: https://github.com/groovescore/piste-on-piste
