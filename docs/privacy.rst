@@ -37,8 +37,7 @@ the site, GitHub logs your IP address for security purposes. See
 Questions?
 ----------
 
-You can ask about privacy on `GitHub Issues`_. Issues are public, so please
-leave out personal information.
+If you have questions or concerns about privacy, please
+:doc:`contact us by email <contact>`.
 
 .. _GitHub Pages data collection: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection
-.. _GitHub Issues: https://github.com/groovescore/snooker-scoreboard/issues

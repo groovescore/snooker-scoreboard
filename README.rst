@@ -50,6 +50,8 @@ including commercial use and broadcasting.
 Contact
 -------
 
-Please use `GitHub Issues`_ for questions, feedback and bug reports.
+Use `GitHub Issues`_ for questions, feedback, feature requests and bug
+reports. For security or privacy concerns, please `contact us by email`_.
 
 .. _GitHub Issues: https://github.com/groovescore/snooker-scoreboard/issues
+.. _contact us by email: mailto:groovescore@groovescore.app
