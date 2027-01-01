@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+:root {
+  --sy-f-sys: system-ui;
+  --yue-c-link-1: var(--sy-c-link);
+  --yue-c-link-2: var(--sy-c-link-hover);
+}
+
+html.light {
+  --sy-c-background-dropback: #f7faf7;
+  --sy-c-text: #172e2a;
+  --sy-c-heading: #0c2923;
+  --sy-c-link: #096348;
+  --sy-c-link-hover: #103c34;
+}
+
+html.dark {
+  --sy-c-background: #071d19;
+  --sy-c-text: #e5f4ec;
+  --sy-c-heading: #f3faf7;
+  --sy-c-link: #a4f6c2;
+  --sy-c-link-hover: #caffdc;
+}
