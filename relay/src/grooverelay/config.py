@@ -18,8 +18,8 @@ class Limits:
     max_sessions: int = 500
     max_publishers: int = 50
     max_subscribers_per_session: int = 20
-    max_creations_per_minute: int = 30
-    max_scores_per_second: int = 10
+    max_creations_per_minute: int = 10
+    max_scores_per_second: int = 5
 
 
 def _load_limits(env: Mapping[str, str]) -> Limits:
