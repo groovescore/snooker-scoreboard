@@ -13,8 +13,8 @@ Features
 
 * Free as in beer, free as in freedom, and always will be.
 
-* Preserves your privacy. All data is stored in browser local storage only, and
-  never sent anywhere.
+* Private by design. Player names and match details stay in your
+  browser. See the :doc:`privacy policy <privacy>`.
 
 * Fairly simple and self-explanatory single-page application.
 
@@ -55,4 +55,5 @@ see the `GitHub project page`_.
    :hidden:
 
    Introduction <self>
+   privacy
    license
