@@ -39,12 +39,6 @@ Looking for a three-player version? See `Piste on Piste`_.
 
 .. _Piste on Piste: https://pop.groovescore.app
 
-License
--------
-
-Groovescore is free software, released under the `GNU Affero General Public
-License v3.0 or later`_ (AGPL-3.0-or-later).
-
 Contact
 -------
 
@@ -57,8 +51,6 @@ see the `GitHub project page`_.
 
 .. _Groovescore: latest.html
 
-.. _GNU Affero General Public License v3.0 or later: https://spdx.org/licenses/AGPL-3.0-or-later.html
-
 .. _GitHub project page: https://github.com/groovescore/snooker-scoreboard
 
 
@@ -67,3 +59,4 @@ see the `GitHub project page`_.
    :hidden:
 
    Introduction <self>
+   license
