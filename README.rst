@@ -6,18 +6,27 @@ Groovescore Snooker Scoreboard
 
 Groovescore is a free and open source snooker scoreboard that runs in
 your browser. Keep score, track breaks and review match statistics.
-No installation or account required.
+No installation or account required. Once loaded, the scoreboard works
+offline.
 
 `Open the scoreboard`_ (latest release) or browse the `documentation`_.
 
+The development version adds optional `live score sharing`_. Spectators
+can follow a match in Groovescore Live, and broadcasters can add a
+transparent score overlay to a video stream. Sharing requires an internet
+connection.
+
 .. _Open the scoreboard: https://groovescore.app/scoreboard/
 .. _documentation: https://groovescore.app/guide/
+.. _live score sharing: https://groovescore.app/guide/live/
 
 Development
 -----------
 
-Groovescore is written in TypeScript and `Svelte 5`_. See the
-`developer documentation`_ for local setup, architecture and testing.
+The scoreboard and Groovescore Live use TypeScript and `Svelte 5`_.
+Groovescore Relay is a Python WebSocket server for live score sharing.
+See the `developer documentation`_ for local setup, architecture,
+testing and self-hosting.
 
 The `development version`_ is built from ``main`` and shares browser
 storage with released versions. To protect your saved games and settings,
