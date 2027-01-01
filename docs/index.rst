@@ -43,12 +43,10 @@ Looking for a three-player version? See `Piste on Piste`_.
 Contact
 -------
 
-Have a question, found a bug, or want to suggest a feature? Let us know on
-`GitHub Issues`_.
+Have a question, found a bug, or want to suggest a feature?
+:doc:`Get in touch <contact>`.
 
 .. _Open scoreboard: latest.html
-
-.. _GitHub Issues: https://github.com/groovescore/snooker-scoreboard/issues
 
 
 .. toctree::
@@ -58,4 +56,5 @@ Have a question, found a bug, or want to suggest a feature? Let us know on
    Overview <self>
    privacy
    license
+   contact
    developers/index
