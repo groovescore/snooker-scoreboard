@@ -45,10 +45,6 @@ Contact
 If you have any issues, questions or comments about the scoreboard app, please
 see the `GitHub project page`_.
 
-.. warning::
-
-   Groovescore is still in early stages of development.
-
 .. _Groovescore: latest.html
 
 .. _GitHub project page: https://github.com/groovescore/snooker-scoreboard
