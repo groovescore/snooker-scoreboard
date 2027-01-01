@@ -1,25 +1,31 @@
 .. SPDX-License-Identifier: AGPL-3.0-or-later
 .. SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
-Groovescore Snooker Scoreboard Web App
-======================================
+Groovescore Snooker Scoreboard
+==============================
 
-Groovescore is a web application for keeping the score of a game of snooker.
+Groovescore is a free and open source snooker scoreboard that runs in
+your browser. Keep score, track breaks and review match statistics.
+No installation or account required.
 
-See the `documentation`_ for features. Launch the latest release of
-`Groovescore`_. Additionally, there's a `development version`_ of the app built
-from current main branch.
+`Open the scoreboard`_ (latest release) or browse the `documentation`_.
 
-The scoreboard app is a single-page application written in TypeScript and
-`Svelte 5`_.
+.. _Open the scoreboard: https://groovescore.app/latest.html
+.. _documentation: https://groovescore.app/
+
+Development
+-----------
+
+Groovescore is written in TypeScript and `Svelte 5`_. See the
+`developer documentation`_ for local setup, architecture and testing.
+
+The `development version`_ is built from ``main`` and shares browser
+storage with released versions. To protect your saved games and settings,
+try it in a separate browser profile or a private window.
 
 .. _Svelte 5: https://svelte.dev/
-
-.. _documentation: https://groovescore.app
-
-.. _Groovescore: https://groovescore.app/latest.html
-
-.. _development version: https://groovescore.app/main
+.. _developer documentation: https://groovescore.app/developers/
+.. _development version: https://groovescore.app/developers/#development-version
 
 Three-Player Snooker
 --------------------
@@ -31,14 +37,19 @@ Looking for a three-player version? See `Piste on Piste`_.
 License
 -------
 
-The scoreboard app is free software, released under the `GNU Affero General
+Groovescore is free software, released under the `GNU Affero General
 Public License v3.0 or later`_ (AGPL-3.0-or-later).
 
+See the `license overview`_ for what this means in practice,
+including commercial use and broadcasting.
+
+.. _license overview: https://groovescore.app/license.html
 .. _GNU Affero General Public License v3.0 or later:
   https://spdx.org/licenses/AGPL-3.0-or-later.html
 
 Contact
 -------
 
-Please use GitHub issues for any questions, comments, or bug reports you might
-have.
+Please use `GitHub Issues`_ for questions, feedback and bug reports.
+
+.. _GitHub Issues: https://github.com/groovescore/snooker-scoreboard/issues
