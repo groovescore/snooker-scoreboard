@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
+// SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { State } from './State.ts';

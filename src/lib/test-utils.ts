@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
+// SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
 import { vi } from 'vitest';
 import { Options } from './Options.svelte.ts';

@@ -1,5 +1,5 @@
 .. SPDX-License-Identifier: AGPL-3.0-or-later
-.. SPDX-FileCopyrightText: 2027 Jani Nikula <jani@nikula.org>
+.. SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
 License
 =======

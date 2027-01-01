@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
-<!-- SPDX-FileCopyrightText: 2024 Jani Nikula <jani@nikula.org> -->
+<!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 

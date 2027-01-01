@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Jani Nikula <jani@nikula.org>
+// SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
 
 import { describe, expect, it } from 'vitest';
 import { format_date, format_ms, format_time } from './time-util.ts';
