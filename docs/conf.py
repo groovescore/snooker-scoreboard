@@ -20,22 +20,18 @@ exclude_patterns = ['_build']
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
-# https://alabaster.readthedocs.io/en/stable/customization.html
+# https://shibuya.lepture.com/
 
-html_theme = 'alabaster'
+html_theme = 'shibuya'
+html_title = project
 html_static_path = ['_static']
+html_css_files = ['groovescore.css']
 
 html_theme_options = {
-    'description': 'Snooker Scoreboard',
-    'extra_nav_links': {
-        'Scoreboard App': 'latest.html',
-        'GitHub Project': 'https://github.com/groovescore/snooker-scoreboard',
-    }
-}
-
-html_sidebars = {
-    '**': [
-        'about.html',
-        'navigation.html',
-    ]
+    'accent_color': 'jade',
+    'show_ai_links': False,
+    'nav_links': [
+        {'title': 'Scoreboard App', 'url': 'latest.html', 'resource': True},
+    ],
+    'github_url': 'https://github.com/groovescore/snooker-scoreboard',
 }
