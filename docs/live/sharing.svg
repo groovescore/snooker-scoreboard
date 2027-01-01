@@ -1,0 +1,87 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320"
+     role="img" aria-labelledby="title desc" font-family="Arial, sans-serif" text-anchor="middle">
+  <title id="title">Live score sharing</title>
+  <desc id="desc">One Groovescore scoreboard sends the score through Groovescore Relay to multiple Groovescore Live spectators and streaming overlays.</desc>
+  <defs>
+    <g id="score" fill="white" font-size="17" font-weight="bold">
+      <text x="-23" y="6">42</text>
+      <circle r="2" fill="#81e3b2"/>
+      <text x="23" y="6">18</text>
+    </g>
+    <path id="arrow" d="M0 0l-11-7v14z" fill="#27946e"/>
+  </defs>
+
+  <!-- Score updates flow from one scoreboard to many viewers. -->
+  <g fill="none" stroke="#27946e" stroke-width="3">
+    <path d="M188 160h48"/>
+    <path d="M442 160h26q10 0 10-10V86q0-10 10-10h18"/>
+    <path d="M468 160q10 0 10 10v64q0 10 10 10h18"/>
+  </g>
+  <use href="#arrow" x="245" y="160"/>
+  <use href="#arrow" x="515" y="76"/>
+  <use href="#arrow" x="515" y="244"/>
+
+  <g fill="#e4f6ed" stroke="#67b998" stroke-width="2">
+    <rect x="2" y="84" width="184" height="152" rx="16"/>
+    <rect x="249" y="84" width="192" height="152" rx="16" fill="#104b3b"/>
+    <rect x="519" y="2" width="199" height="148" rx="16"/>
+    <rect x="519" y="170" width="199" height="148" rx="16"/>
+  </g>
+
+  <!-- Scorekeeper's tablet -->
+  <g transform="translate(94 136)">
+    <rect x="-55" y="-35" width="110" height="70" rx="8" fill="#102e28"/>
+    <rect x="-50" y="-30" width="100" height="60" rx="4" fill="#116448"/>
+    <use href="#score" y="-9"/>
+    <g transform="translate(0 15)">
+      <circle cx="-36" r="5" fill="#f3484f"/>
+      <circle cx="-24" r="5" fill="#ffda52"/>
+      <circle cx="-12" r="5" fill="#49b878"/>
+      <circle r="5" fill="#ab623d"/>
+      <circle cx="12" r="5" fill="#539aff"/>
+      <circle cx="24" r="5" fill="#ff9abd"/>
+      <circle cx="36" r="5" fill="#11191b"/>
+    </g>
+  </g>
+
+  <!-- Relay -->
+  <g transform="translate(345 136)" fill="none" stroke="#abf2cd" stroke-width="4" stroke-linecap="round">
+    <path d="M-25 24a18 18 0 0 1-3-36 26 26 0 0 1 50-2A19 19 0 1 1 25 24Z"/>
+    <path d="M-15 2h30m-10-10 10 10L5 12" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Spectator display and phone -->
+  <g transform="translate(610 50)">
+    <rect x="-54" y="-30" width="108" height="60" rx="6" fill="#102e28"/>
+    <use href="#score"/>
+    <rect x="39" y="-11" width="32" height="54" rx="6" fill="#102e28" stroke="#e4f6ed" stroke-width="3"/>
+    <g fill="white" font-size="12" font-weight="bold">
+      <text x="55" y="12">42</text>
+      <text x="55" y="30">18</text>
+    </g>
+  </g>
+
+  <!-- Video with a score overlay -->
+  <g transform="translate(619 221)">
+    <rect x="-58" y="-34" width="116" height="68" rx="6" fill="#102e28"/>
+    <rect x="-53" y="-29" width="106" height="58" rx="2" fill="#26855e"/>
+    <path d="M-7-22 11-11-7 0Z" fill="white"/>
+    <rect x="-39" y="5" width="78" height="20" rx="4" fill="#102e28"/>
+    <use href="#score" transform="translate(0 15) scale(.8)"/>
+  </g>
+
+  <g fill="#103c34" font-weight="bold" font-size="19">
+    <text x="94" y="198">Groovescore</text>
+    <text x="345" y="198" fill="white" font-size="17">Groovescore Relay</text>
+    <text x="619" y="113">Groovescore Live</text>
+    <text x="619" y="281">Groovescore Live</text>
+  </g>
+  <g fill="#245849" font-size="17">
+    <text x="94" y="221">Scoreboard</text>
+    <text x="345" y="221" fill="#abf2cd">Service</text>
+    <text x="619" y="136">Spectator</text>
+    <text x="619" y="304">Streaming overlay</text>
+  </g>
+</svg>

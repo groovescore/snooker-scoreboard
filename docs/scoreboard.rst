@@ -30,6 +30,9 @@ previously remembered names or affect saved games.
 
 To continue a previous game, see `Saved games`_.
 
+You can share the live score with spectators or display it in a video
+stream. See :doc:`live/index`.
+
 Scoring
 -------
 
