@@ -1,0 +1,6 @@
+version = 1
+
+[[annotations]]
+path = ["package.json", "package-lock.json", "tsconfig.json"]
+SPDX-FileCopyrightText = "Jani Nikula <jani@nikula.org>"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

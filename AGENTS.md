@@ -23,8 +23,10 @@ Svelte 5. Keep scoring and persistence local to the browser.
 - Treat parsed save data as `unknown` until validated. Preserve the ability
   to load released saves.
 - Prefer the existing toolchain. Discuss new runtime dependencies first.
-- Include `SPDX-License-Identifier` and appropriate `SPDX-FileCopyrightText`
-  headers in new source files, following nearby examples.
+- Keep files REUSE compliant. Include `SPDX-License-Identifier` and
+  `SPDX-FileCopyrightText` headers. Omit years from project copyright
+  headers, but retain years in third-party notices. Use `REUSE.toml`
+  for files that cannot contain comments.
 
 ## Verification
 
@@ -32,6 +34,7 @@ Svelte 5. Keep scoring and persistence local to the browser.
 - Run `make check`, `make test` and `make build` for application changes.
   Check UI changes in a browser when possible.
 - Run `make html` for Sphinx documentation changes.
+- Run `make reuse` to check copyright and licensing metadata.
 
 ## Commits
 
