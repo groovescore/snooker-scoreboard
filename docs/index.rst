@@ -58,6 +58,7 @@ Have a question, found a bug, or want to suggest a feature?
 
    Overview <self>
    privacy
+   relay-policy
    license
    contact
    developers/index
