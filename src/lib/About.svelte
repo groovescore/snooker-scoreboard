@@ -6,10 +6,11 @@
   let { viewer = false }: { viewer?: boolean } = $props();
   const project: string = 'https://github.com/groovescore/snooker-scoreboard';
   const links = [
+    { label: 'Privacy policy', href: 'https://groovescore.app/guide/privacy.html' },
     { label: 'Documentation', href: 'https://groovescore.app/guide/' },
+    { label: 'Contact', href: 'https://groovescore.app/guide/contact.html' },
     { label: 'Source code', href: project },
-    { label: 'Report an issue', href: `${project}/issues` },
-    { label: 'GNU AGPL 3.0 or later', href: 'https://spdx.org/licenses/AGPL-3.0-or-later.html' },
+    { label: 'License', href: 'https://groovescore.app/guide/license.html' },
   ] as const;
 </script>
 
@@ -19,13 +20,26 @@
     <p>{viewer ? 'Live snooker scores' : 'Snooker scoreboard'} · Version {version}</p>
   </div>
   <div>
+    <p>
+      Groovescore uses local storage only to provide its features.
+      It uses no tracking cookies or analytics.
+    </p>
+    <p>
+      {#if viewer}
+	Groovescore Live sends the viewing code to the relay to receive scores.
+	Your browser remembers recent sessions and viewer settings.
+      {:else}
+	Player names and match details stay in your browser unless you turn on
+	live score sharing. Anyone with the viewing code can then follow the score.
+      {/if}
+    </p>
     {#each links as link (link.href)}
       <a href={link.href} target='_blank' rel='noopener noreferrer'>
 	{link.label} <span aria-hidden='true'>↗</span>
       </a>
     {/each}
   </div>
-  <p>© 2022–2026 Jani Nikula</p>
+  <p>© 2022–2027 Jani Nikula</p>
 </section>
 
 <style>
@@ -49,6 +63,10 @@
   p {
     margin: 0;
     color: #516d66;
+  }
+
+  p + p {
+    margin-top: 0.75em;
   }
 
   a {
