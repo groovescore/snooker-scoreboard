@@ -8,7 +8,7 @@ Groovescore Live
 
 Groovescore Live lets you follow a snooker match in your browser. You
 can also use it to display the live score on a screen at the venue or
-as an overlay on a video stream.
+as an :doc:`overlay <overlays>` on a video stream.
 
 Following a match
 -----------------
