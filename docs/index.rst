@@ -13,7 +13,8 @@ no ads.
 Features
 --------
 
-* Free as in beer, free as in freedom, and always will be.
+* The scoreboard is free and open source, and always will be. See the
+  :doc:`license <license>`.
 
 * Private by design. Player names and match details stay in your
   browser. See the :doc:`privacy policy <privacy>`.
