@@ -14,7 +14,7 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.port, 8765)
         self.assertEqual(config.publisher_origins, {None})
         self.assertEqual(len(config.secret), 32)
-        self.assertEqual(config.limits, Limits(200, 20, 500, 50, 20, 30, 10))
+        self.assertEqual(config.limits, Limits(200, 20, 500, 50, 20, 10, 5))
 
     def test_limit_overrides(self):
         env = {

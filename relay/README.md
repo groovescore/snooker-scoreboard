@@ -155,8 +155,8 @@ The relay logs the effective limits at startup.
 | `GROOVERELAY_MAX_SESSIONS` | 500 | Unexpired viewing code reservations, including stopped and disconnected sessions |
 | `GROOVERELAY_MAX_PUBLISHERS` | 50 | Concurrent publishers across all sessions |
 | `GROOVERELAY_MAX_SUBSCRIBERS_PER_SESSION` | 20 | Subscribers per viewing code, including those waiting for a publisher |
-| `GROOVERELAY_MAX_CREATIONS_PER_MINUTE` | 30 | Successful `create` requests across the relay in the last 60 seconds |
-| `GROOVERELAY_MAX_SCORES_PER_SECOND` | 10 | Accepted `score`, `publisher_info` and `highlight` messages per session in the last second, counted separately |
+| `GROOVERELAY_MAX_CREATIONS_PER_MINUTE` | 10 | Successful `create` requests across the relay in the last 60 seconds |
+| `GROOVERELAY_MAX_SCORES_PER_SECOND` | 5 | Accepted `score`, `publisher_info` and `highlight` messages per session in the last second, counted separately |
 
 Limits apply together. For example, 20 publishers with five subscribers
 each use 120 of the 200 connection slots. A waiting subscriber consumes a
