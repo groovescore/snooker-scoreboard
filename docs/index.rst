@@ -57,6 +57,7 @@ Have a question, found a bug, or want to suggest a feature?
    :hidden:
 
    Overview <self>
+   scoreboard
    privacy
    relay-policy
    license
