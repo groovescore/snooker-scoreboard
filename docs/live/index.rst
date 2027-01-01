@@ -8,7 +8,8 @@ Live score sharing
 
 You can turn on live score sharing from the scoreboard. Spectators can
 then follow your games in :doc:`viewer` on their own devices, and
-broadcasters can display the score as an overlay on a video stream.
+broadcasters can display the score as an :doc:`overlay <overlays>`
+on a video stream.
 
 Sharing requires an internet connection. Groovescore Relay is the
 service that passes live scores from the scoreboard to viewers.
@@ -74,3 +75,4 @@ to the session automatically. Resume the game to share its score again.
    :hidden:
 
    viewer
+   overlays
