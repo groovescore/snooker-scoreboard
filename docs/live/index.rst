@@ -7,7 +7,7 @@ Live score sharing
 |dev|
 
 You can turn on live score sharing from the scoreboard. Spectators can
-then follow your games in Groovescore Live on their own devices, and
+then follow your games in :doc:`viewer` on their own devices, and
 broadcasters can display the score as an overlay on a video stream.
 
 Sharing requires an internet connection. Groovescore Relay is the
@@ -68,3 +68,9 @@ scoreboard reconnects automatically and sends viewers the latest score.
 Closing the scoreboard isn't the same as turning off sharing. If you
 reopen it in the same browser before the code expires, it can reconnect
 to the session automatically. Resume the game to share its score again.
+
+.. toctree::
+   :maxdepth: 1
+   :hidden:
+
+   viewer
