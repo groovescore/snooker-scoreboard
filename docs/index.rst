@@ -4,9 +4,11 @@
 Groovescore Snooker Scoreboard
 ==============================
 
-Groovescore is a web application for keeping the score of a game of snooker.
+Groovescore is a free snooker scoreboard that runs in your browser. Keep
+score, track breaks, and review match statistics. No installation, no account,
+no ads.
 
-Launch the latest release of `Groovescore`_.
+`Open scoreboard`_
 
 Features
 --------
@@ -15,8 +17,6 @@ Features
 
 * Private by design. Player names and match details stay in your
   browser. See the :doc:`privacy policy <privacy>`.
-
-* Fairly simple and self-explanatory single-page application.
 
 * After launching, internet connection is not required.
 
@@ -45,7 +45,7 @@ Contact
 If you have any issues, questions or comments about the scoreboard app, please
 see the `GitHub project page`_.
 
-.. _Groovescore: latest.html
+.. _Open scoreboard: latest.html
 
 .. _GitHub project page: https://github.com/groovescore/snooker-scoreboard
 
