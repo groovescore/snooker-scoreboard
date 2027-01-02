@@ -20,7 +20,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version-file: .python-version
       - name: Install REUSE
         run: pip install 'reuse>=5'
       - name: Check licensing metadata
@@ -55,7 +55,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version-file: .python-version
       - name: Install documentation dependencies
         run: pip install -r requirements.txt
       - name: Build documentation with warnings as errors
