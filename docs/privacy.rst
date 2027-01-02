@@ -100,11 +100,17 @@ relay application.
 Documentation and website hosting
 ---------------------------------
 
-This guide remembers your choice of light or dark mode in your browser.
+The scoreboard, viewer and documentation are hosted by GitHub_ through
+GitHub Pages. When you visit the site, GitHub logs your IP address for
+security purposes. See `GitHub Pages data collection`_ for details.
 
-GitHub Pages hosts the scoreboard, viewer and documentation. When you
-visit the site, GitHub logs your IP address for security purposes. See
-`GitHub Pages data collection`_ for details.
+.. _GitHub: https://github.com/
+.. _GitHub Pages data collection: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection
+
+The scoreboard doesn't send your saved games or scores to GitHub. Live
+scores are shared directly through Groovescore Relay.
+
+This guide remembers your choice of light or dark mode in your browser.
 
 .. _clear-browser-data:
 
@@ -121,5 +127,3 @@ Questions?
 
 If you have questions or concerns about privacy, please
 :doc:`contact us by email <contact>`.
-
-.. _GitHub Pages data collection: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection
