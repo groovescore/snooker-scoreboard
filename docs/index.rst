@@ -24,11 +24,17 @@ Features
   unless you explicitly turn on live score sharing. See the
   :doc:`privacy policy <privacy>`.
 
-* Share the live score with spectators using a link or viewing code.
+* Share the live score with spectators online via a link, QR code or
+  viewing code, or display it on a separate screen at the venue. |dev|
+
+* Add a live score overlay to video streams and recordings. Occasional
+  highlights show stats such as points remaining and average shot time.
   |dev|
 
-* Works offline once the scoreboard has loaded. Live score sharing
-  requires an internet connection.
+* Works offline once the scoreboard has loaded. Live score sharing and
+  streaming overlays require an internet connection.
+
+* Play with 6, 10 or 15 reds, in best-of matches or continuous play.
 
 * Supports touch, mouse, and keyboard input.
 
