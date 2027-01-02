@@ -90,6 +90,13 @@ keep the title and viewing code even if you stop sharing.
 The relay application logs connection counts. It doesn't log scores,
 viewing codes or the secret the scoreboard uses to resume sharing.
 
+Groovescore Relay is hosted by Render_. As the hosting provider, Render
+can see your IP address, connection details and the information sent
+through the relay. Render may keep its own logs independently of the
+relay application.
+
+.. _Render: https://render.com/
+
 Documentation and website hosting
 ---------------------------------
 
