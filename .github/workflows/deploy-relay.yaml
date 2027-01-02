@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org>
+
+name: Deploy relay
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'relay/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-relay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  relay:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test-relay.yaml
+
+  deploy:
+    needs: relay
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deployment of the tested commit
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl --fail --silent --show-error --output /dev/null --request POST "${DEPLOY_HOOK}&ref=${GITHUB_SHA}"
