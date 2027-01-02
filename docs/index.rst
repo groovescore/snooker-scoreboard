@@ -14,6 +14,13 @@ The scoreboard works best on a tablet in landscape mode or a larger screen.
 
 .. _Open scoreboard: https://groovescore.app/scoreboard/
 
+.. figure:: scoreboard.png
+   :class: scoreboard-screenshot
+   :alt: Angry Farmer leads Ball Run 42–18 in the fourth frame of a best-of-seven match.
+   :width: 100%
+
+   Coming soon in the next release. |dev|
+
 Features
 --------
 

@@ -23,6 +23,10 @@ html.dark {
   --sy-c-link-hover: #caffdc;
 }
 
+.scoreboard-screenshot {
+  border-radius: 2.8% / 4.5%;
+}
+
 /* Sphinx |dev| links */
 .dev-badge a.reference {
   display: inline-block;

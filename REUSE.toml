@@ -2,6 +2,7 @@ version = 1
 
 [[annotations]]
 path = [".python-version", "relay/.python-version",
+        "docs/scoreboard.png",
         "package.json", "package-lock.json", "tsconfig.json",
         "tests/fixtures/legacy-v0.1.0.json", "tests/fixtures/legacy-v0.2.0.json"]
 SPDX-FileCopyrightText = "Jani Nikula <jani@nikula.org>"
