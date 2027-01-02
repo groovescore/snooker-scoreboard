@@ -24,8 +24,8 @@ Service availability
 --------------------
 
 Groovescore Relay is a volunteer-run service with limited resources.
-It's provided on a best-effort basis, without any guarantees of
-availability, reliability or continued operation.
+There are no guarantees of availability, reliability or continued
+operation.
 
 The service may be limited, suspended or discontinued at any time
 without notice. Excessive use or abuse may lead to the service being
