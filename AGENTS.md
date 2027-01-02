@@ -18,6 +18,8 @@ WebSocket relay in `relay/` uses Python 3.13 or newer.
   in `src/lib/live-score.ts`; never send saved games or undo history.
 - Keep the TypeScript and Python protocol validators in sync. Never expose
   publishing tokens in viewing links or logs.
+- Keep the hosted relay on `main` compatible with released scoreboards
+  and viewers. All builds share the same relay.
 
 See the [developer documentation](docs/developers/index.rst):
 
