@@ -57,17 +57,7 @@
 <div class={{ shell: true, viewer }}>
   <header>
     <div class='bar'>
-      <div class='brand'>
-	<svg viewBox='0 0 40 40' aria-hidden='true'>
-	  <rect width='40' height='40' rx='12' fill='var(--ink)' />
-	  <g fill='#a4f6c2'>
-	    <circle cx='20' cy='13' r='5.6' />
-	    <circle cx='13.5' cy='25' r='5.6' />
-	    <circle cx='26.5' cy='25' r='5.6' />
-	  </g>
-	</svg>
-	<span>Groovescore{#if viewer}{' '}<span class='live'>Live</span>{/if}</span>
-      </div>
+      <div class='brand'>Groovescore{#if viewer}{' '}<span class='live'>Live</span>{/if}</div>
       {#if sharing?.label}
 	<button class={{ sharing: true, ready, warning: sharing.status.type !== 'connected' }}
 		title={sharing_title} aria-label={sharing_title} onclick={show_sharing}>
@@ -131,7 +121,7 @@
     margin: 0 auto;
   }
 
-  .bar, .brand, button {
+  .bar, button {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -152,10 +142,6 @@
 
   .live {
     color: var(--accent);
-  }
-
-  .brand svg {
-    width: 42px;
   }
 
   nav {
@@ -269,11 +255,6 @@
 
     .brand {
       font-size: 1.12em;
-      gap: 6px;
-    }
-
-    .brand svg {
-      width: 32px;
     }
 
     nav {
@@ -313,10 +294,6 @@
 
     .brand {
       font-size: 1em;
-    }
-
-    .brand svg {
-      width: 28px;
     }
 
     .resume {
