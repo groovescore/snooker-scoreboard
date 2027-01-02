@@ -128,6 +128,21 @@ don't count as shots or reset the shot timer.
 
 **Time since last pot** carries over from one frame to the next.
 
+Spoken referee announcements
+----------------------------
+
+You can enable spoken referee announcements in **Settings** under **Audio**.
+
+Available voices and whether they work offline depend on your browser
+and device. If the selected voice becomes unavailable, Groovescore
+doesn't substitute another voice.
+
+Groovescore delays announcements by 1.5 seconds so you can undo a
+mistake before it's announced. Consecutive reds recorded within that
+interval produce a single break total.
+Undo and redo discard pending announcements without interrupting speech
+already in progress. Neither announces the restored score.
+
 Keyboard shortcuts
 ------------------
 

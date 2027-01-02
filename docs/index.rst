@@ -40,6 +40,8 @@ Features
 
 * Manual corrections to scores and ball counts.
 
+* Spoken referee announcements. |dev|
+
 Contact
 -------
 
