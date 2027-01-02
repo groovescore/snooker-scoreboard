@@ -17,6 +17,7 @@
   import GameMenu from './lib/GameMenu.svelte';
   import Statistics from './lib/Statistics.svelte';
   import { Game } from './lib/Game.svelte.ts';
+  import { Referee } from './lib/Referee.ts';
   import { Options } from './lib/Options.svelte.ts';
   import { SaveGame } from './lib/SaveGame.svelte.ts';
   import type { SaveGameId } from './lib/SaveGame.svelte.ts';
@@ -28,7 +29,14 @@
 
   const savegame: SaveGame = $state(new SaveGame(saveprefix));
 
-  const game: Game = $state(new Game());
+  const referee: Referee = new Referee(settings.referee_voice);
+  onMount(() => {
+    // Start asynchronous voice discovery before the first frame.
+    if (settings.referee_voice)
+      window.speechSynthesis?.getVoices();
+    return () => referee.flush();
+  });
+  const game: Game = $state(new Game(referee));
   let recent_game: SaveGameId | undefined = $state.raw(savegame.recent_game(Date.now()));
   const can_resume: boolean = $derived(game.active || recent_game !== undefined);
 
@@ -313,7 +321,7 @@
 		  on_load_game={ui_load_game} on_delete_game={ui_delete_game}
 		  on_delete_all={ui_delete_all_games} />
     {:else if ui_page === 'settings'}
-      <SettingsPage {settings} {options} {sharing} active={game.active} />
+      <SettingsPage {settings} {options} {sharing} {referee} active={game.active} />
     {:else if ui_page === 'about'}
       <About />
     {/if}

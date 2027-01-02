@@ -30,6 +30,17 @@ it('remembers names by default and validates the setting independently of fullsc
   expect(new Settings('test').remember_names).toBe(false);
 });
 
+it('requires an explicit referee voice and remembers the selection', () => {
+  const settings: Settings = new Settings('test');
+  expect(settings.referee_voice).toBe('');
+  localStorage.setItem('test-settings', JSON.stringify({ schema_version: 1, referee_voice: 42 }));
+  expect(settings.referee_voice).toBe('');
+  settings.referee_voice = 'selected voice';
+  expect(new Settings('test').referee_voice).toBe('selected voice');
+  settings.referee_voice = '';
+  expect(new Settings('test').referee_voice).toBe('');
+});
+
 it('remembers and clears the live title independently of other preferences', () => {
   const settings: Settings = new Settings('test');
   expect(settings.live_title).toBe('');

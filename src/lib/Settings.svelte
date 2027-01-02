@@ -1,21 +1,92 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Jani Nikula <jani@nikula.org> -->
 <script lang='ts'>
+  import { onMount } from 'svelte';
+  import { group_voices, referee_voices, speak, voice_id, type VoiceGroup } from './Speech.ts';
   import type { GameRetention, Settings } from './Settings.ts';
   import type { LiveSharing } from './LiveSharing.svelte.ts';
   import LiveScoreSettings from './LiveScoreSettings.svelte';
   import DropdownArrow from './DropdownArrow.svelte';
   import type { Options } from './Options.svelte.ts';
+  import type { Referee } from './Referee.ts';
 
   interface Props {
     settings: Settings;
+    referee: Referee;
     sharing: LiveSharing;
     active: boolean;
     options: Options;
   }
 
-  let { settings, options, sharing, active }: Props = $props();
+  let { settings, options, sharing, referee, active }: Props = $props();
   let message: string = $state('');
+
+  const speech: SpeechSynthesis | undefined = typeof SpeechSynthesisUtterance === 'undefined' ? undefined : window.speechSynthesis;
+  let voices: SpeechSynthesisVoice[] = $state.raw([]);
+  let selected: string = $state('');
+  let voice: SpeechSynthesisVoice | undefined = $derived(voices.find((v: SpeechSynthesisVoice) => voice_id(v) === selected));
+  let groups: VoiceGroup[] = $derived(group_voices(voices));
+  let group: VoiceGroup | undefined = $derived(voice && groups.find((g: VoiceGroup) =>
+    g.base === voice || g.variants.includes(voice)));
+  let base_id: string = $derived(group ? voice_id(group.base) : selected ? 'unavailable' : '');
+  let preview: symbol | undefined = $state();
+  let speech_error: string = $state('');
+
+  onMount((): void | (() => void) => {
+    selected = settings.referee_voice;
+    if (!speech)
+      return;
+    const refresh = (): void => {
+      voices = referee_voices(speech.getVoices());
+    };
+    speech.addEventListener('voiceschanged', refresh);
+    refresh();
+    return () => {
+      stop_preview();
+      speech.removeEventListener('voiceschanged', refresh);
+    };
+  });
+
+  function select_voice(id: string): void {
+    stop_preview();
+    selected = id;
+    settings.referee_voice = id;
+    referee.set_voice(id);
+    speech_error = '';
+  }
+
+  function stop_preview(): void {
+    if (!preview)
+      return;
+
+    preview = undefined;
+    speech.cancel();
+  }
+
+  function test_voice(): void {
+    if (!speech || !voice)
+      return;
+
+    // cancel() stops all speech, so don't share the browser queue with game calls.
+    if (referee.busy) {
+      speech_error = 'Wait for referee announcements to finish before testing.';
+      return;
+    }
+
+    const sample: symbol = Symbol();
+    function finish(error: string): void {
+      // A cancelled sample may report an error after another one starts.
+      if (preview === sample) {
+        preview = undefined;
+        speech_error = error;
+      }
+    }
+
+    speech_error = '';
+    preview = sample;
+    speak(selected, 'Frame two. John to break. John, 72.',
+	  () => finish(''), () => finish('Could not play the selected voice.'));
+  }
 
   function remember_names(enable: boolean): void {
     settings.remember_names = enable;
@@ -40,6 +111,54 @@
     <input type='checkbox' checked={settings.fullscreen ?? false}
 	   onchange={(event) => settings.fullscreen = event.currentTarget.checked} />
   </label>
+</section>
+
+<section>
+  <h2>Audio</h2>
+  <label class='voice'>
+    Referee voice
+    <span class='dropdown'>
+      <select aria-describedby='voice-help' disabled={!voices.length && !selected}
+	      bind:value={() => base_id, select_voice}>
+	<option value=''>Off</option>
+	{#if selected && !voice}
+	  <option value='unavailable' disabled>Saved voice unavailable</option>
+	{/if}
+	{#each groups as { base }}
+	  <option value={voice_id(base)}>{base.lang} — {base.name}</option>
+	{/each}
+      </select>
+      <DropdownArrow />
+    </span>
+  </label>
+  {#if group && group.variants.length}
+    <label class='voice'>
+      Voice variant
+      <span class='dropdown'>
+	<select bind:value={() => selected, select_voice}>
+	  <option value={base_id}>Default</option>
+	  {#each group.variants as variant}
+	    <option value={voice_id(variant)}>{variant.name.slice(group.base.name.length + 1)}</option>
+	  {/each}
+	</select>
+	<DropdownArrow />
+      </span>
+    </label>
+  {/if}
+  <button class='test' disabled={!voice && !preview} onclick={preview ? stop_preview : test_voice}>
+    {preview ? 'Stop' : 'Test voice'}
+  </button>
+  <p id='voice-help'>The referee announces frames, running breaks and fouls during play.</p>
+  <p>Available voices and their quality vary considerably by device. Test the voice on the device you plan to use for scoring.</p>
+  <p role='status'>
+    {#if !speech}
+      Speech synthesis is not supported in this browser.
+    {:else if !voices.length}
+      No eligible English voices available.
+    {:else if speech_error}
+      {speech_error}
+    {/if}
+  </p>
 </section>
 
 <section id='live-score' tabindex='-1'>
@@ -135,7 +254,7 @@
     cursor: pointer;
   }
 
-  .retention {
+  .voice, .retention {
     flex-wrap: wrap;
     margin-bottom: 12px;
   }
@@ -145,6 +264,23 @@
     justify-items: end;
     border: 1px solid #91a7a1;
     border-radius: 10px;
+  }
+
+  .voice .dropdown {
+    width: min(65%, 28rem);
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (max-width: 580px) {
+    .voice .dropdown {
+      width: 100%;
+    }
+  }
+
+  .voice select {
+    width: 100%;
+    text-overflow: ellipsis;
   }
 
   .dropdown > :global(*) {
@@ -194,6 +330,22 @@
 
   button:hover {
     background: #fff1f2;
+  }
+
+  .test {
+    min-width: 8em;
+    color: var(--accent);
+    border: 1px solid currentColor;
+    margin-bottom: 12px;
+  }
+
+  .test:hover {
+    background: #edf9f4;
+  }
+
+  .test:disabled, select:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 
   .forget-all {

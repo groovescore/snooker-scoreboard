@@ -23,6 +23,7 @@ export class Settings {
     remember_names?: boolean;
     game_retention?: GameRetention;
     live_title?: string;
+    referee_voice?: string;
   } = {};
 
   constructor(saveprefix: string) {
@@ -64,6 +65,16 @@ export class Settings {
     } catch {
       // Keep using the requested settings for this session.
     }
+  }
+
+  get referee_voice(): string {
+    const value: unknown = this.unsaved.referee_voice ?? this.read()?.referee_voice;
+    return typeof value === 'string' ? value : '';
+  }
+
+  set referee_voice(id: string) {
+    this.unsaved.referee_voice = id;
+    this.save();
   }
 
   get live_title(): string {

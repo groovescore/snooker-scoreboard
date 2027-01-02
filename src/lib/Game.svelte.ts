@@ -5,6 +5,7 @@ import { Options } from './Options.svelte.ts';
 import { SaveGame, type LoadedGame, type SaveTarget } from './SaveGame.svelte.ts';
 import type { GameRetention } from './Settings.ts';
 import { State } from './State.ts';
+import type { Referee } from './Referee.ts';
 
 export class Game {
   private undo_stack: State[] = $state([]);
@@ -13,7 +14,7 @@ export class Game {
   private created_at: number;
   save_failed: boolean = $state(false);
 
-  constructor() {
+  constructor(private readonly referee?: Referee) {
   }
 
   save(): void {
@@ -32,6 +33,7 @@ export class Game {
     if (!saved)
       return false;
 
+    this.referee?.flush();
     this.created_at = saved.created_at;
     this.undo_stack = saved.undo_stack;
     this.undo_index = saved.undo_index;
@@ -65,6 +67,7 @@ export class Game {
   undo(): void {
     console.assert(this.can_undo);
 
+    this.referee?.flush();
     this.undo_index--;
     this.save();
   }
@@ -76,6 +79,7 @@ export class Game {
   redo(): void {
     console.assert(this.can_redo);
 
+    this.referee?.flush();
     this.undo_index++;
     this.save();
   }
@@ -102,15 +106,18 @@ export class Game {
     this._push();
     this.state.pot_ball(value);
     this.save();
+    this.referee?.pot(this.state, value);
   }
 
   pot_free_ball(): void {
     if (!this.state.can_pot_free_ball())
       return;
 
+    const value: number = this.state.free_ball_value();
     this._push();
     this.state.pot_free_ball();
     this.save();
+    this.referee?.pot(this.state, value);
   }
 
   plus_balls(): void {
@@ -132,6 +139,7 @@ export class Game {
     this._push();
     this.state.commit_foul(value);
     this.save();
+    this.referee?.turn_end(this.state, value);
   }
 
   end_turn(): void {
@@ -141,12 +149,14 @@ export class Game {
     this._push();
     this.state.end_turn();
     this.save();
+    this.referee?.turn_end(this.state);
   }
 
   end_frame(): void {
     this._push();
     this.state.end_frame();
     this.save();
+    this.referee?.concede(this.state);
   }
 
   edit_points(pid: number, amount: number): void {
@@ -159,6 +169,7 @@ export class Game {
     this._push();
     this.state.new_frame();
     this.save();
+    this.referee?.frame_start(this.state);
   }
 
   new_game(options: Options, retention: GameRetention): void {
@@ -167,5 +178,7 @@ export class Game {
     this.created_at = this.state.timestamp;
     this.save_target = { retention };
     this.save();
+    this.referee?.flush();
+    this.referee?.frame_start(this.state);
   }
 };
